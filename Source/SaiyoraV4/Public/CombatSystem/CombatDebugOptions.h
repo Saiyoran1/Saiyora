@@ -93,6 +93,12 @@ struct FRotationDebugInfo;
 		CombatDebug_DA->DEBUG_LogHealthEventFailure(Handler, Event); \
 	}
 
+	#define DEBUG_LOG_MAX_HEALTH_UPDATE(Handler, PreviousMax, NewMax, PreviousHealth, NewHealth, PreviousAbsorb, NewAbsorb) \
+	if (CombatDebug_DA->HealthEventLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogMaxHealthUpdate(Handler, PreviousMax, NewMax, PreviousHealth, NewHealth, PreviousAbsorb, NewAbsorb); \
+	}	
+
 	//Debug logging for deaths.
 	#define DEBUG_LOG_DEATH(Handler, EventID, bWasPendingKillingBlow) \
 	if (CombatDebug_DA->HealthEventLoggingVerbosity != EDebugLogVerbosity::Off) \
@@ -240,6 +246,7 @@ struct FRotationDebugInfo;
 
 	#define DEBUG_LOG_HEALTH_EVENT(Handler, Event)
 	#define DEBUG_LOG_HEALTH_EVENT_FAIL(Handler, Event)
+	#define DEBUG_LOG_MAX_HEALTH_UPDATE(Handler, PreviousMax, NewMax, PreviousHealth, NewHealth, PreviousAbsorb, NewAbsorb)
 	#define DEBUG_LOG_DEATH(Handler, EventID, bWasPendingKillingBlow)
 	#define DEBUG_LOG_DEATH_RESTRICTED(Handler, EventID, bWasPendingKillingBlow, bAddedAsPendingKillingBlow, Restriction)
 	#define DEBUG_LOG_RESPAWN(Handler, Resurrection)
@@ -339,6 +346,7 @@ public:
 
 	void DEBUG_LogHealthEvent(const UDamageHandler* AppliedToHandler, const FHealthEvent& Event) const;
 	void DEBUG_LogHealthEventFailure(const UDamageHandler* AppliedToHandler, const FHealthEvent& Event) const;
+	void DEBUG_LogMaxHealthUpdate(const UDamageHandler* AppliedToHandler, const float PreviousMax, const float NewMax, const float PreviousHealth, const float NewHealth, const float PreviousAbsorb, const float NewAbsorb) const;
 	void DEBUG_LogDeath(const UDamageHandler* Handler, const int EventID, const bool bWasPendingKillingBlow) const;
 	void DEBUG_LogDeathRestricted(const UDamageHandler* Handler, const int EventID, const bool bWasPendingKillingBlow, const bool bAddedAsPendingKillingBlow, const FDeathRestriction& Restriction) const;
 	void DEBUG_LogRespawn(const UDamageHandler* Handler, const FPendingResurrection& Resurrection) const;

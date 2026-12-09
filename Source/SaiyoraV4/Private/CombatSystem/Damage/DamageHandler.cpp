@@ -124,18 +124,26 @@ void UDamageHandler::UpdateMaxHealth(const float NewMaxHealth)
 	if (MaxHealth != PreviousMaxHealth)
 	{
 		const float PreviousHealth = CurrentHealth;
-		CurrentHealth = FMath::Clamp((CurrentHealth / PreviousMaxHealth) * MaxHealth, 1.0f, MaxHealth);
+		//Only scale health while not dead. Otherwise, we could potentially gain health while dead.
+		//Similarly, we might be at 0 hp because of a death restriction preventing a killing blow. We don't want to gain 1 health randomly in that case.
+		if (LifeStatus != ELifeStatus::Dead && CurrentHealth > 0.0f)
+		{
+			CurrentHealth = FMath::Clamp((CurrentHealth / PreviousMaxHealth) * MaxHealth, 1.0f, MaxHealth);
+		}
+		const float PreviousAbsorb = CurrentAbsorb;
+		CurrentAbsorb = FMath::Clamp(CurrentAbsorb, 0.0f, MaxHealth);
+		
+		DEBUG_LOG_MAX_HEALTH_UPDATE(this, PreviousMaxHealth, MaxHealth, PreviousHealth, CurrentHealth, PreviousAbsorb, CurrentAbsorb);
+
+		OnMaxHealthChanged.Broadcast(GetOwner(), PreviousMaxHealth, MaxHealth);
 		if (CurrentHealth != PreviousHealth)
 		{
 			OnHealthChanged.Broadcast(GetOwner(), PreviousHealth, CurrentHealth);
 		}
-		const float PreviousAbsorb = CurrentAbsorb;
-		CurrentAbsorb = FMath::Clamp(CurrentAbsorb, 0.0f, MaxHealth);
 		if (CurrentAbsorb != PreviousAbsorb)
 		{
 			OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
 		}
-		OnMaxHealthChanged.Broadcast(GetOwner(), PreviousMaxHealth, MaxHealth);
 	}
 }
 

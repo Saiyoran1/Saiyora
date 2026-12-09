@@ -441,6 +441,13 @@ void UCombatDebugOptions::DEBUG_LogHealthEventFailure(const UDamageHandler* Appl
 	}
 }
 
+void UCombatDebugOptions::DEBUG_LogMaxHealthUpdate(const UDamageHandler* AppliedToHandler, const float PreviousMax, const float NewMax, const float PreviousHealth, const float NewHealth,
+	const float PreviousAbsorb, const float NewAbsorb) const
+{
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("Combatant \"%s\"'s max health was adjusted from %.2f to %.2f. Current health went from %.2f to %.2f. Absorb went from %.2f to %.2f."),
+		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()), PreviousMax, NewMax, PreviousHealth, NewHealth, PreviousAbsorb, NewAbsorb);
+}
+
 void UCombatDebugOptions::DEBUG_LogDeath(const UDamageHandler* Handler, const int EventID, const bool bWasPendingKillingBlow) const
 {
 	UE_LOG(LogSaiyoraHealth, Log, TEXT("Combatant \"%s\" died from HealthEvent %i%s."), *USaiyoraCombatLibrary::GetCombatantName(Handler->GetOwner()),
