@@ -61,6 +61,7 @@ FBuffApplyEvent UBuffHandler::ApplyBuff(const TSubclassOf<UBuff> BuffClass, AAct
 		const bool IgnoreRestrictions, const TArray<FInstancedStruct>& BuffParams)
 {
 	FBuffApplyEvent Event;
+	EARLY_OUT_DURING_TEARDOWN(Event);
 	Event.EventID = USaiyoraCombatLibrary::GetUniqueCombatEventID();
 	//Fill out basic information for the event struct: AppliedBy, AppliedTo, Source, Plane information, custom params, etc.
 	//We fill this out early mostly for debug logging to have this data if we fail early.
@@ -201,6 +202,7 @@ void UBuffHandler::NotifyOfNewOutgoingBuff(const FBuffApplyEvent& ApplicationEve
 FBuffRemoveEvent UBuffHandler::RemoveBuff(UBuff* Buff, const EBuffExpireReason ExpireReason)
 {
 	FBuffRemoveEvent Event;
+	EARLY_OUT_DURING_TEARDOWN(Event);
 	Event.EventID = USaiyoraCombatLibrary::GetUniqueCombatEventID();
 	Event.ExpireReason = ExpireReason;
 	Event.RemovedBuff = Buff;
@@ -441,6 +443,7 @@ UBuff* UBuffHandler::FindExistingOutgoingBuff(const TSubclassOf<UBuff> BuffClass
 
 bool UBuffHandler::AddBuffRestriction(const ECombatEventDirection Direction, const FBuffRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -465,6 +468,7 @@ bool UBuffHandler::AddBuffRestriction(const ECombatEventDirection Direction, con
 
 void UBuffHandler::RemoveBuffRestriction(const ECombatEventDirection Direction, const FBuffRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return;

@@ -53,6 +53,10 @@ struct FHealthEventResult
     UPROPERTY(BlueprintReadOnly)
     float NewValue = 0.0f;
     UPROPERTY(BlueprintReadOnly)
+    float AmountAbsorbed = 0.0f;
+    UPROPERTY(BlueprintReadOnly)
+    float Overflow = 0.0f;
+    UPROPERTY(BlueprintReadOnly)
     bool bKillingBlow = false;
 
 #if !UE_BUILD_SHIPPING
@@ -71,6 +75,8 @@ struct FHealthEventInfo
     AActor* AppliedTo = nullptr;
     UPROPERTY(BlueprintReadOnly)
     AActor* AppliedBy = nullptr;
+    UPROPERTY()
+    FCombatantID AppliedByID = FCombatantID();
     UPROPERTY(BlueprintReadOnly)
     UObject* Source = nullptr;
     UPROPERTY(BlueprintReadOnly)

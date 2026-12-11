@@ -2,6 +2,7 @@
 #include "AbilityFunctionLibrary.h"
 #include "Buff.h"
 #include "BuffHandler.h"
+#include "CombatLogComponent.h"
 #include "DamageHandler.h"
 #include "CombatStatusComponent.h"
 #include "SaiyoraCombatInterface.h"
@@ -34,6 +35,7 @@ void UPeriodicHealthEventFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 		SnapshotInfo.Value = BaseValue;
 		SnapshotInfo.Source = GetOwningBuff();
 		SnapshotInfo.AppliedBy = GetOwningBuff()->GetAppliedBy();
+		SnapshotInfo.AppliedByID = UCombatLogComponent::GetCombatantID(GetOwningBuff()->GetAppliedBy());
 		SnapshotInfo.AppliedTo = GetOwningBuff()->GetAppliedTo();
 		const UCombatStatusComponent* AppliedByCombatStatusComp = ISaiyoraCombatInterface::Execute_GetCombatStatusComponent(SnapshotInfo.AppliedBy);
 		SnapshotInfo.AppliedByPlane = IsValid(AppliedByCombatStatusComp) ? AppliedByCombatStatusComp->GetCurrentPlane() : ESaiyoraPlane::Both;

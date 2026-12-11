@@ -1,6 +1,7 @@
 ﻿#include "CombatLogStructs.h"
 #include "Buff.h"
 #include "BuffStructs.h"
+#include "DamageStructs.h"
 #include "SaiyoraCombatInterface.h"
 #include "CombatAbility.h"
 #include "CombatLogComponent.h"
@@ -122,14 +123,66 @@ bool FLoggedBuffRemoveEvent::Write(const UCombatLogComponent* LogComponent, FStr
 	return true;
 }
 
+FLoggedHealthEvent::FLoggedHealthEvent(const FHealthEvent& InEvent, const int InID, const float InTime)
+	: FCombatLogEvent(InID, InTime)
+{
+	EventType = InEvent.Info.EventType;
+	HitStyle = InEvent.Info.HitStyle;
+	School = InEvent.Info.School;
+	AppliedTo = UCombatLogComponent::GetCombatantID(InEvent.Info.AppliedTo);
+	AppliedToPlane = InEvent.Info.AppliedToPlane;
+	AppliedBy = InEvent.Info.AppliedByID;
+	AppliedByPlane = InEvent.Info.AppliedByPlane;
+	Source = FLoggedEventSource(InEvent.Info.Source);
+	AppliedValue = InEvent.Result.AppliedValue;
+	Absorbed = InEvent.Result.AmountAbsorbed;
+	Overflow = InEvent.Result.Overflow;
+	bKillingBlow = InEvent.Result.bKillingBlow;
+}
+
+bool FLoggedHealthEvent::Write(const UCombatLogComponent* LogComponent, FString& OutLog) const
+{
+	FText AppliedToName;
+	if (AppliedTo.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedTo, AppliedToName))
+	{
+		return false;
+	}
+	FText AppliedByName;
+	if (AppliedBy.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedBy, AppliedByName))
+	{
+		return false;
+	}
+	
+	TArray<FString> Strings;
+	Strings.Add(FString::Printf(TEXT("\"%s\""), *AppliedToName.ToString()));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(AppliedToPlane));
+	Strings.Add(FString::Printf(TEXT("\"%s\""), *AppliedByName.ToString()));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(AppliedByPlane));
+	Strings.Add(Source.ToString());
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(EventType));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(HitStyle));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(School));
+	Strings.Add(FString::Printf(TEXT("%.3f"), AppliedValue));
+	Strings.Add(FString::Printf(TEXT("%.3f"), Absorbed));
+	Strings.Add(FString::Printf(TEXT("%.3f"), Overflow));
+	Strings.Add(bKillingBlow ? TEXT("Fatal") : TEXT("Not Fatal"));
+	
+	OutLog.Append(FString::Join(Strings, TEXT(",")));
+	return true;
+}
+
 void FCombatLogEventBatch::Clear()
 {
 	BuffApplications.Empty();
 	BuffRemovals.Empty();
+	HealthEvents.Empty();
 }
 
 bool FCombatLogEventBatch::HasData() const
 {
 	return BuffApplications.Num() > 0
-		|| BuffRemovals.Num() > 0;
+		|| BuffRemovals.Num() > 0
+		|| HealthEvents.Num() > 0;
 }

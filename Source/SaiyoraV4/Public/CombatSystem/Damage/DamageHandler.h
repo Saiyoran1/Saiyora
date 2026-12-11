@@ -8,10 +8,10 @@
 #include "StatStructs.h"
 #include "DamageHandler.generated.h"
 
+class ASaiyoraGameState;
 class UPendingResurrectionFunction;
 class UStatHandler;
 class UCombatStatusComponent;
-class ADungeonGameState;
 class UNPCAbilityComponent;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -39,7 +39,7 @@ private:
 	UPROPERTY()
 	APawn* OwnerAsPawn = nullptr;
 	UPROPERTY()
-	ADungeonGameState* GameStateRef = nullptr;
+	ASaiyoraGameState* GameStateRef = nullptr;
 
 	UFUNCTION()
 	void OnCombatBehaviorChanged(const ENPCCombatBehavior PreviousBehavior, const ENPCCombatBehavior NewBehavior);

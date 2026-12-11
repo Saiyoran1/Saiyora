@@ -2,8 +2,10 @@
 #include "CoreMinimal.h"
 #include "BuffEnums.h"
 #include "CombatStructs.h"
+#include "DamageEnums.h"
 #include "CombatLogStructs.generated.h"
 
+struct FHealthEvent;
 class UCombatLogComponent;
 struct FBuffRemoveEvent;
 struct FBuffApplyEvent;
@@ -123,6 +125,46 @@ struct FLoggedBuffRemoveEvent : public FCombatLogEvent
 };
 
 USTRUCT()
+struct FLoggedHealthEvent : public FCombatLogEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	EHealthEventType EventType = EHealthEventType::None;
+	UPROPERTY()
+	EEventHitStyle HitStyle = EEventHitStyle::None;
+	UPROPERTY()
+	EElementalSchool School = EElementalSchool::None;
+	
+	UPROPERTY()
+	FCombatantID AppliedTo = FCombatantID();
+	UPROPERTY()
+	ESaiyoraPlane AppliedToPlane = ESaiyoraPlane::Both;
+	UPROPERTY()
+	FCombatantID AppliedBy = FCombatantID();
+	UPROPERTY()
+	ESaiyoraPlane AppliedByPlane = ESaiyoraPlane::Both;
+	
+	UPROPERTY()
+	FLoggedEventSource Source = FLoggedEventSource();
+	
+	UPROPERTY()
+	float AppliedValue = 0.0f;
+	UPROPERTY()
+	float Absorbed = 0.0f;
+	UPROPERTY()
+	float Overflow = 0.0f;
+	UPROPERTY()
+	bool bKillingBlow = false;
+	
+	FLoggedHealthEvent() {}
+	FLoggedHealthEvent(const FHealthEvent& InEvent, const int InID, const float InTime);
+
+	virtual bool Write(const UCombatLogComponent* LogComponent, FString& OutLog) const override;
+	virtual const TCHAR* GetEventName() const override { return TEXT("HEALTH"); }
+};
+
+USTRUCT()
 struct FCombatLogEventBatch
 {
 	GENERATED_BODY()
@@ -134,6 +176,7 @@ public:
 	
 	FLoggedBuffApplyEvent& AddEvent(const FLoggedBuffApplyEvent& Event) { return BuffApplications.Add_GetRef(Event); }
 	FLoggedBuffRemoveEvent& AddEvent(const FLoggedBuffRemoveEvent& Event) { return BuffRemovals.Add_GetRef(Event); }
+	FLoggedHealthEvent& AddEvent(const FLoggedHealthEvent& Event) { return HealthEvents.Add_GetRef(Event); }
 
 	//Template function for iterating over all events (of all types) in event ID order.
 	template <typename T>
@@ -143,29 +186,33 @@ public:
 		int NextEventID = INT_MAX;
 		int NextBuffApplyIdx = 0;
 		int NextBuffRemoveIdx = 0;
+		int NextHealthEventIdx = 0;
 		while (BuffApplications.IsValidIndex(NextBuffApplyIdx)
 			|| BuffRemovals.IsValidIndex(NextBuffRemoveIdx)
+			|| HealthEvents.IsValidIndex(NextHealthEventIdx)
 			/*OR Check all the different indexes for IsValidIndex*/)
 		{
 			NextEventType = ECombatLogEventType::None;
 			NextEventID = INT_MAX;
 		
 			//Check each event array for which has the next ID.
-			if (BuffApplications.IsValidIndex(NextBuffApplyIdx))
+			if (BuffApplications.IsValidIndex(NextBuffApplyIdx)
+				&& BuffApplications[NextBuffApplyIdx].EventID < NextEventID)
 			{
-				if (BuffApplications[NextBuffApplyIdx].EventID < NextEventID)
-				{
-					NextEventID = BuffApplications[NextBuffApplyIdx].EventID;
-					NextEventType = ECombatLogEventType::BuffApply;
-				}
+				NextEventID = BuffApplications[NextBuffApplyIdx].EventID;
+				NextEventType = ECombatLogEventType::BuffApply;
 			}
-			if (BuffRemovals.IsValidIndex(NextBuffRemoveIdx))
+			if (BuffRemovals.IsValidIndex(NextBuffRemoveIdx)
+				&& BuffRemovals[NextBuffRemoveIdx].EventID < NextEventID)
 			{
-				if (BuffRemovals[NextBuffRemoveIdx].EventID < NextEventID)
-				{
-					NextEventID = BuffRemovals[NextBuffRemoveIdx].EventID;
-					NextEventType = ECombatLogEventType::BuffRemove;
-				}
+				NextEventID = BuffRemovals[NextBuffRemoveIdx].EventID;
+				NextEventType = ECombatLogEventType::BuffRemove;
+			}
+			if (HealthEvents.IsValidIndex(NextHealthEventIdx)
+				&& HealthEvents[NextHealthEventIdx].EventID < NextEventID)
+			{
+				NextEventID = HealthEvents[NextHealthEventIdx].EventID;
+				NextEventType = ECombatLogEventType::Health;
 			}
 
 			switch (NextEventType)
@@ -177,6 +224,10 @@ public:
 			case ECombatLogEventType::BuffRemove :
 				Action(BuffRemovals[NextBuffRemoveIdx]);
 				++NextBuffRemoveIdx;
+				break;
+			case ECombatLogEventType::Health :
+				Action(HealthEvents[NextHealthEventIdx]);
+				++NextHealthEventIdx;
 				break;
 			default :
 				break;
@@ -190,4 +241,6 @@ private:
 	TArray<FLoggedBuffApplyEvent> BuffApplications;
 	UPROPERTY()
 	TArray<FLoggedBuffRemoveEvent> BuffRemovals;
+	UPROPERTY()
+	TArray<FLoggedHealthEvent> HealthEvents;
 };

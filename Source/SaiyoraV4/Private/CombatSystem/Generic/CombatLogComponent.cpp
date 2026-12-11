@@ -171,6 +171,7 @@ void UCombatLogComponent::WriteToLogFile()
 {
 	bWriteInProgress = true;
 	LastLogTime = GetWorld()->GetTimeSeconds();
+	//Lazy init the combat log file if this is the first time writing to it this session.
 	if (CombatLogFilePath.IsEmpty())
 	{
 		//Create the CombatLogs folder within the project log directory, if needed.
@@ -214,5 +215,12 @@ void UCombatLogComponent::LogBuffRemoveEvent(const FBuffRemoveEvent& Event)
 {
 	//Queue this event up to be sent to clients at the next log update.
 	PendingNetworkLogEvents.AddEvent(FLoggedBuffRemoveEvent(Event,
+		CombatEventIDCounter++, GameStateRef->GetServerWorldTimeSeconds()));
+}
+
+void UCombatLogComponent::LogHealthEvent(const FHealthEvent& Event)
+{
+	//Queue this event up to be sent to clients at the next log update.
+	PendingNetworkLogEvents.AddEvent(FLoggedHealthEvent(Event,
 		CombatEventIDCounter++, GameStateRef->GetServerWorldTimeSeconds()));
 }

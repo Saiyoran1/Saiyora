@@ -4,6 +4,7 @@
 #include "Buff.h"
 #include "BuffHandler.h"
 #include "CombatDebugOptions.h"
+#include "CombatLogComponent.h"
 #include "StatHandler.h"
 #include "CombatStatusComponent.h"
 #include "DamageBuffFunctions.h"
@@ -64,7 +65,8 @@ void UDamageHandler::BeginPlay()
 	Super::BeginPlay();
 	
 	OwnerAsPawn = Cast<APawn>(GetOwner());
-	GameStateRef = GetWorld()->GetGameState<ADungeonGameState>();
+	GameStateRef = GetWorld()->GetGameState<ASaiyoraGameState>();
+	checkf(IsValid(GameStateRef), TEXT("Invalid GameStateRef in Damage Handler!"));
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		//Set respawn point to initial actor location on BeginPlay.
@@ -115,6 +117,7 @@ void UDamageHandler::OnCombatBehaviorChanged(const ENPCCombatBehavior PreviousBe
 
 void UDamageHandler::UpdateMaxHealth(const float NewMaxHealth)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (!bHasHealth)
 	{
 		return;
@@ -216,18 +219,18 @@ void UDamageHandler::Die()
 	LifeStatus = ELifeStatus::Dead;
 	OnLifeStatusChanged.Broadcast(GetOwner(), PreviousStatus, LifeStatus);
 	//Alert the gamestate of our death to add kill count, mark a dead boss, or add to the death penalty timer.
-	if (GameStateRef)
+	if (ADungeonGameState* DungeonGameState = Cast<ADungeonGameState>(GameStateRef))
 	{
 		switch (KillCountType)
 		{
 		case EKillCountType::Player :
-			GameStateRef->ReportPlayerDeath();
+			DungeonGameState->ReportPlayerDeath();
 			break;
 		case EKillCountType::Trash :
-			GameStateRef->ReportTrashDeath(KillCountValue);
+			DungeonGameState->ReportTrashDeath(KillCountValue);
 			break;
 		case EKillCountType::Boss :
-			GameStateRef->ReportBossDeath(BossTag);
+			DungeonGameState->ReportBossDeath(BossTag);
 			break;
 		default :
 			break;
@@ -249,6 +252,7 @@ bool UDamageHandler::RespawnActor(const FPendingResurrection& Resurrection)
 bool UDamageHandler::RespawnActor_Internal(const bool bForceRespawnLocation, const FVector& OverrideRespawnLocation, const bool bForceHealthPercentage, const float OverrideHealthPercentage,
                                            const FPendingResurrection& Resurrection)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -295,6 +299,7 @@ void UDamageHandler::UpdateRespawnPoint(const FVector& NewLocation)
 
 bool UDamageHandler::AddPendingResurrection(UPendingResurrectionFunction* Source)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority || !IsValid(Source) || !bCanBeResurrected)
 	{
 		return false;
@@ -315,6 +320,7 @@ bool UDamageHandler::AddPendingResurrection(UPendingResurrectionFunction* Source
 
 void UDamageHandler::RemovePendingResurrection(UPendingResurrectionFunction* Source)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (GetOwnerRole() != ROLE_Authority || !bCanBeResurrected || !IsValid(Source))
 	{
 		return;
@@ -333,6 +339,7 @@ void UDamageHandler::RemovePendingResurrection(UPendingResurrectionFunction* Sou
 
 void UDamageHandler::MakeResurrectionDecision(const int ResID, const bool bAccept)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	//Local player needs to RPC to the server to make a res decision.
 	if (GetOwnerRole() == ROLE_AutonomousProxy)
 	{
@@ -422,6 +429,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	const FHealthEventSnapshot& Snapshot, const FHealthEventModCondition& SourceModifier, const FThreatFromDamage& ThreatParams)
 {
 	FHealthEvent HealthEvent;
+	EARLY_OUT_DURING_TEARDOWN(HealthEvent);
 	HealthEvent.Info.EventID = USaiyoraCombatLibrary::GetUniqueCombatEventID();
 	HealthEvent.Info.EventType = EventType;
 	HealthEvent.Info.Value = Amount;
@@ -434,6 +442,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 		HealthEvent.Result.Snapshot.Value = Amount;
 	}
 	HealthEvent.Info.AppliedBy = AppliedBy;
+	HealthEvent.Info.AppliedByID = UCombatLogComponent::GetCombatantID(AppliedBy);
 	HealthEvent.Info.AppliedTo = GetOwner();
 	HealthEvent.Info.Source = Source;
 	HealthEvent.Info.HitStyle = HitStyle;
@@ -563,10 +572,12 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 				RemainingDamage -= CurrentAbsorb;
 				CurrentAbsorb = 0.0f;
 			}
+			HealthEvent.Result.AmountAbsorbed = PreviousAbsorb - CurrentAbsorb;
 		}
 		CurrentHealth = FMath::Clamp(CurrentHealth - RemainingDamage, 0.0f, MaxHealth);
 		HealthEvent.Result.NewValue = CurrentHealth;
 		HealthEvent.Result.AppliedValue = HealthEvent.Result.PreviousValue - CurrentHealth;
+		HealthEvent.Result.Overflow = RemainingDamage - HealthEvent.Result.AppliedValue;
 		if (CurrentHealth == 0.0f)
 		{
 			HealthEvent.Result.bKillingBlow = true;
@@ -591,6 +602,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 		CurrentHealth = FMath::Clamp(CurrentHealth + HealthEvent.Info.Value, 0.0f, MaxHealth);
 		HealthEvent.Result.NewValue = CurrentHealth;
 		HealthEvent.Result.AppliedValue = CurrentHealth - HealthEvent.Result.PreviousValue;
+		HealthEvent.Result.Overflow = HealthEvent.Info.Value - HealthEvent.Result.AppliedValue;
 		if (bHasPendingKillingBlow && CurrentHealth > 0.0f)
 		{
 			bHasPendingKillingBlow = false;
@@ -603,14 +615,16 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 		CurrentAbsorb = FMath::Clamp(CurrentAbsorb + HealthEvent.Info.Value, 0.0f, MaxHealth);
 		HealthEvent.Result.NewValue = CurrentAbsorb;
 		HealthEvent.Result.AppliedValue = CurrentAbsorb - HealthEvent.Result.PreviousValue;
+		HealthEvent.Result.Overflow = HealthEvent.Info.Value - HealthEvent.Result.AppliedValue;
 	}
-
+	
 	DEBUG_LOG_HEALTH_EVENT(this, HealthEvent);
 	//If this should have been a killing blow, but was restricted, log that restriction and whether this is the new pending killing blow.
 	if (bRestrictedKillingBlow)
 	{
 		DEBUG_LOG_DEATH_RESTRICTED(this, HealthEvent.Info.EventID, false, bAddedPendingKillingBlow, DeathRestriction);
 	}
+	GameStateRef->GetCombatLog()->LogHealthEvent(HealthEvent);
 
 	if (CurrentAbsorb != PreviousAbsorb)
 	{
@@ -689,6 +703,7 @@ void UDamageHandler::ClientNotifyOfIncomingHealthEvent_Implementation(const FHea
 
 bool UDamageHandler::AddDeathRestriction(const FDeathRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -712,6 +727,7 @@ bool UDamageHandler::AddDeathRestriction(const FDeathRestriction& Restriction)
 
 void UDamageHandler::RemoveDeathRestriction(const FDeathRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return;
@@ -743,6 +759,7 @@ void UDamageHandler::RemoveDeathRestriction(const FDeathRestriction& Restriction
 
 bool UDamageHandler::AddHealthEventRestriction(const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -767,6 +784,7 @@ bool UDamageHandler::AddHealthEventRestriction(const ECombatEventDirection Direc
 
 void UDamageHandler::RemoveHealthEventRestriction(const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return;
@@ -801,6 +819,7 @@ bool UDamageHandler::CheckEventRestricted(const ECombatEventDirection Direction,
 
 bool UDamageHandler::AddHealthEventModifier(const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier)
 {
+	EARLY_OUT_DURING_TEARDOWN(false);
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -825,6 +844,7 @@ bool UDamageHandler::AddHealthEventModifier(const ECombatEventDirection Directio
 
 void UDamageHandler::RemoveHealthEventModifier(const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier)
 {
+	EARLY_OUT_DURING_TEARDOWN();
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return;

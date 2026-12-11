@@ -8,6 +8,13 @@
 
 class ASaiyoraPlayerCharacter;
 
+//Macro that can be put basically everywhere within combat components and related classes to stop all combat functionality when world teardown starts.
+#define EARLY_OUT_DURING_TEARDOWN(...) \
+	if (!GetWorld() || GetWorld()->bIsTearingDown) \
+	{ \
+		return __VA_ARGS__; \
+	}
+
 UCLASS()
 class SAIYORAV4_API USaiyoraCombatLibrary : public UBlueprintFunctionLibrary
 {

@@ -93,4 +93,5 @@ enum class ECombatLogEventType : uint8
 	None,
 	BuffApply,
 	BuffRemove,
+	Health,
 };

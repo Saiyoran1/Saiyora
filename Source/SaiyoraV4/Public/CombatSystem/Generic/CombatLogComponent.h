@@ -5,6 +5,7 @@
 #include "Components/ActorComponent.h"
 #include "CombatLogComponent.generated.h"
 
+struct FHealthEvent;
 class ASaiyoraGameState;
 class UCombatStatusComponent;
 
@@ -33,6 +34,7 @@ public:
 	
 	void LogBuffApplyEvent(const FBuffApplyEvent& Event);
 	void LogBuffRemoveEvent(const FBuffRemoveEvent& Event);
+	void LogHealthEvent(const FHealthEvent& Event);
 
 private:
 

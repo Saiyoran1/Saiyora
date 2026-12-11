@@ -8,8 +8,17 @@ void FHealthEventResult::DEBUG_ToString(FString& OutString) const
 	OutString = FString::Printf(L"Result: %s", bSuccess ? TEXT("SUCCESS") : TEXT("FAILURE"));
 	if (bSuccess)
 	{
-		OutString.Append(FString::Printf(L", AppliedValue: %.2f, PreviousValue: %.2f, NewValue: %.2f, KillingBlow: %s, SnapshotValue: %.2f",
-			AppliedValue, PreviousValue, NewValue, bKillingBlow ? TEXT("YES") : TEXT("NO"), Snapshot.Value));
+		OutString.Append(FString::Printf(L", AppliedValue: %.2f", AppliedValue));
+		if (AmountAbsorbed > 0.0f)
+		{
+			OutString.Append(FString::Printf(L", Absorbed: %.2f", AmountAbsorbed));
+		}
+		if (Overflow > 0.0f)
+		{
+			OutString.Append(FString::Printf(L", Overflow: %.2f", Overflow));
+		}
+		OutString.Append(FString::Printf(L", PreviousValue: %.2f, NewValue: %.2f, KillingBlow: %s, SnapshotValue: %.2f",
+			PreviousValue, NewValue, bKillingBlow ? TEXT("YES") : TEXT("NO"), Snapshot.Value));
 		if (Snapshot.AppliedModifiers.Num() > 0)
 		{
 			OutString.Append(", Outgoing Modifiers: ");

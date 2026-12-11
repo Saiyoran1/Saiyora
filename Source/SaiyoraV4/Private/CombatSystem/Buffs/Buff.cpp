@@ -5,6 +5,7 @@
 #include "CombatDebugOptions.h"
 #include "CombatLogComponent.h"
 #include "SaiyoraCombatInterface.h"
+#include "SaiyoraCombatLibrary.h"
 #include "SaiyoraDevSettings.h"
 #include "SaiyoraGameState.h"
 
@@ -129,6 +130,7 @@ void UBuff::InitializeBuff(FBuffApplyEvent& Event, UBuffHandler* NewHandler, con
 
 void UBuff::OnRep_CreationEvent()
 {
+    EARLY_OUT_DURING_TEARDOWN();
     if (Status != EBuffStatus::Spawning || CreationEvent.ActionTaken != EBuffApplyAction::NewBuff)
     {
         //The check for new buff is more to guard against replicating a default CreationEvent than anything else.
@@ -261,6 +263,7 @@ void UBuff::ApplyEvent(FBuffApplyEvent& ApplicationEvent, const EBuffApplication
 
 void UBuff::OnRep_LastApplyEvent()
 {
+    EARLY_OUT_DURING_TEARDOWN();
     if (Status != EBuffStatus::Active)
     {
         //Wait for CreationEvent replication to initialize the buff. This function will be called again if needed.
@@ -328,13 +331,13 @@ void UBuff::TerminateBuff(const FBuffRemoveEvent& Event)
         GetWorld()->GetTimerManager().ClearTimer(ExpireHandle);
     }
     Status = EBuffStatus::Removed;
-    //Debug logging for buff removal.
+
     DEBUG_LOG_BUFF_REMOVE(Handler, Event);
     if (HasAuthority())
     {
-        //Combat logging for buff removal.
         GameStateRef->GetCombatLog()->LogBuffRemoveEvent(Event);
     }
+    
     //Run BuffFunction OnRemove logic
     for (UBuffFunction* BuffFunction : BuffFunctionObjects)
     {
@@ -353,6 +356,7 @@ void UBuff::TerminateBuff(const FBuffRemoveEvent& Event)
 
 void UBuff::OnRep_RemovalEvent()
 {
+    EARLY_OUT_DURING_TEARDOWN();
     if (!RemovalEvent.bResult || Status == EBuffStatus::Removed)
     {
         return;
