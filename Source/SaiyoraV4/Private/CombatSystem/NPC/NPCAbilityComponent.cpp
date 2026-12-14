@@ -635,6 +635,8 @@ void UNPCAbilityComponent::EndChoiceOnCastStateChanged(const FCastingState& Prev
 void UNPCAbilityComponent::LeaveCombatState()
 {
 	SetComponentTickEnabled(false);
+	bHasValidMoveLocation = false;
+	AbortActiveMove();
 	//If we had reserved a token for an ability, release the token so other NPCs can use it.
 	if (IsValid(PossessedToken))
 	{

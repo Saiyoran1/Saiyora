@@ -193,13 +193,15 @@ void UDamageHandler::Server_RequestRespawn_Implementation()
 	}
 }
 
-void UDamageHandler::Die()
+void UDamageHandler::Die(const int KillingBlowEventID, const int KillingBlowLogID, const bool bWasPendingKillingBlow)
 {
+	bDying = true;
 	//Clear the pending killing blow, if we have one.
 	if (bHasPendingKillingBlow)
 	{
 		bHasPendingKillingBlow = false;
 		PendingKillingBlow = FHealthEvent();
+		PendingKillingBlowLogID = -1;
 	}
 	//Reset absorb and health to 0.
 	if (CurrentAbsorb != 0.0f)
@@ -217,6 +219,10 @@ void UDamageHandler::Die()
 	//Update life status.
 	const ELifeStatus PreviousStatus = LifeStatus;
 	LifeStatus = ELifeStatus::Dead;
+	
+	DEBUG_LOG_DEATH(this, KillingBlowEventID, bWasPendingKillingBlow);
+	GameStateRef->GetCombatLog()->LogDeathEvent(this, KillingBlowLogID);
+	
 	OnLifeStatusChanged.Broadcast(GetOwner(), PreviousStatus, LifeStatus);
 	//Alert the gamestate of our death to add kill count, mark a dead boss, or add to the death penalty timer.
 	if (ADungeonGameState* DungeonGameState = Cast<ADungeonGameState>(GameStateRef))
@@ -236,6 +242,7 @@ void UDamageHandler::Die()
 			break;
 		}
 	}
+	bDying = false;
 }
 
 bool UDamageHandler::RespawnActor(const bool bForceRespawnLocation, const FVector& OverrideRespawnLocation,
@@ -501,7 +508,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::CantTakeEventType);
 	}
-	if (IsDead())
+	if (IsDead() || bDying)
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::Dead);
 	}
@@ -594,6 +601,13 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 					bAddedPendingKillingBlow = true;
 				}
 			}
+			//Set this flag because we are going to die at the end of this function call.
+			//This refuses any further health events until Die() has finished.
+			//Otherwise, the health/absorb/health event delegates could fire off more health events that can result in extra killing blows.
+			if (HealthEvent.Result.bKillingBlow)
+			{
+				bDying = true;
+			}
 		}
 	}
 	else if (EventType == EHealthEventType::Healing)
@@ -607,6 +621,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 		{
 			bHasPendingKillingBlow = false;
 			PendingKillingBlow = FHealthEvent();
+			PendingKillingBlowLogID = -1;
 		}
 	}
 	else if (EventType == EHealthEventType::Absorb)
@@ -624,7 +639,12 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		DEBUG_LOG_DEATH_RESTRICTED(this, HealthEvent.Info.EventID, false, bAddedPendingKillingBlow, DeathRestriction);
 	}
-	GameStateRef->GetCombatLog()->LogHealthEvent(HealthEvent);
+	//Save off the combat log ID (different from the event ID) so that the logging for death to this event can reference the correct combat log line.
+	const int EventLogID = GameStateRef->GetCombatLog()->LogHealthEvent(HealthEvent);
+	if (bAddedPendingKillingBlow)
+	{
+		PendingKillingBlowLogID = EventLogID;
+	}
 
 	if (CurrentAbsorb != PreviousAbsorb)
 	{
@@ -646,8 +666,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	}
 	if (HealthEvent.Result.bKillingBlow)
 	{
-		DEBUG_LOG_DEATH(this, HealthEvent.Info.EventID, false);
-		Die();
+		Die(HealthEvent.Info.EventID, EventLogID);
 	}
 	
 	return HealthEvent;
@@ -744,10 +763,9 @@ void UDamageHandler::RemoveDeathRestriction(const FDeathRestriction& Restriction
 			{
 				DEBUG_LOG_DEATH_RESTRICTED(this, PendingKillingBlow.Info.EventID, true, false, KillingBlowRestriction);
 			}
-			else
+			else if (!bDying)
 			{
-				DEBUG_LOG_DEATH(this, PendingKillingBlow.Info.EventID, true);
-				Die();
+				Die(PendingKillingBlow.Info.EventID, PendingKillingBlowLogID, true);
 			}
 		}
 	}

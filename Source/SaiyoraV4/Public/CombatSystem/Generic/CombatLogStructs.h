@@ -5,6 +5,7 @@
 #include "DamageEnums.h"
 #include "CombatLogStructs.generated.h"
 
+class UDamageHandler;
 struct FHealthEvent;
 class UCombatLogComponent;
 struct FBuffRemoveEvent;
@@ -165,6 +166,23 @@ struct FLoggedHealthEvent : public FCombatLogEvent
 };
 
 USTRUCT()
+struct FLoggedDeathEvent : public FCombatLogEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FCombatantID Victim = FCombatantID();
+	UPROPERTY()
+	int KillingBlowID = -1;
+
+	FLoggedDeathEvent() {}
+	FLoggedDeathEvent(const UDamageHandler* InVictim, const int InKillingBlowID, const int InID, const float InTime);
+
+	virtual bool Write(const UCombatLogComponent* LogComponent, FString& OutLog) const override;
+	virtual const TCHAR* GetEventName() const override { return TEXT("DEATH"); }
+};
+
+USTRUCT()
 struct FCombatLogEventBatch
 {
 	GENERATED_BODY()
@@ -177,6 +195,7 @@ public:
 	FLoggedBuffApplyEvent& AddEvent(const FLoggedBuffApplyEvent& Event) { return BuffApplications.Add_GetRef(Event); }
 	FLoggedBuffRemoveEvent& AddEvent(const FLoggedBuffRemoveEvent& Event) { return BuffRemovals.Add_GetRef(Event); }
 	FLoggedHealthEvent& AddEvent(const FLoggedHealthEvent& Event) { return HealthEvents.Add_GetRef(Event); }
+	FLoggedDeathEvent& AddEvent(const FLoggedDeathEvent& Event) { return DeathEvents.Add_GetRef(Event); }
 
 	//Template function for iterating over all events (of all types) in event ID order.
 	template <typename T>
@@ -187,9 +206,11 @@ public:
 		int NextBuffApplyIdx = 0;
 		int NextBuffRemoveIdx = 0;
 		int NextHealthEventIdx = 0;
+		int NextDeathEventIdx = 0;
 		while (BuffApplications.IsValidIndex(NextBuffApplyIdx)
 			|| BuffRemovals.IsValidIndex(NextBuffRemoveIdx)
 			|| HealthEvents.IsValidIndex(NextHealthEventIdx)
+			|| DeathEvents.IsValidIndex(NextDeathEventIdx)
 			/*OR Check all the different indexes for IsValidIndex*/)
 		{
 			NextEventType = ECombatLogEventType::None;
@@ -214,6 +235,12 @@ public:
 				NextEventID = HealthEvents[NextHealthEventIdx].EventID;
 				NextEventType = ECombatLogEventType::Health;
 			}
+			if (DeathEvents.IsValidIndex(NextDeathEventIdx)
+				&& DeathEvents[NextDeathEventIdx].EventID < NextEventID)
+			{
+				NextEventID = DeathEvents[NextDeathEventIdx].EventID;
+				NextEventType = ECombatLogEventType::Death;
+			}
 
 			switch (NextEventType)
 			{
@@ -229,6 +256,10 @@ public:
 				Action(HealthEvents[NextHealthEventIdx]);
 				++NextHealthEventIdx;
 				break;
+			case ECombatLogEventType::Death :
+				Action(DeathEvents[NextDeathEventIdx]);
+				++NextDeathEventIdx;
+				break;
 			default :
 				break;
 			}
@@ -243,4 +274,6 @@ private:
 	TArray<FLoggedBuffRemoveEvent> BuffRemovals;
 	UPROPERTY()
 	TArray<FLoggedHealthEvent> HealthEvents;
+	UPROPERTY()
+	TArray<FLoggedDeathEvent> DeathEvents;
 };

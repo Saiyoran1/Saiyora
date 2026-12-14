@@ -158,7 +158,8 @@ private:
 	bool RespawnActor_Internal(const bool bForceRespawnLocation = false, const FVector& OverrideRespawnLocation = FVector::ZeroVector,
 		const bool bForceHealthPercentage = false, const float OverrideHealthPercentage = 1.0f, const FPendingResurrection& Resurrection = FPendingResurrection());
 
-	void Die();
+	void Die(const int KillingBlowEventID, const int KillingBlowLogID, const bool bWasPendingKillingBlow = false);
+	bool bDying = false;
 	TConditionalRestrictionList<FDeathRestriction> DeathRestrictions;
 
 	//Called when an NPC receives a resurrection.
@@ -240,6 +241,7 @@ private:
 
 	bool bHasPendingKillingBlow = false;
 	FHealthEvent PendingKillingBlow;
+	int PendingKillingBlowLogID = -1;
 
 	TConditionalRestrictionList<FHealthEventRestriction> IncomingHealthEventRestrictions;
 	TConditionalRestrictionList<FHealthEventRestriction> OutgoingHealthEventRestrictions;

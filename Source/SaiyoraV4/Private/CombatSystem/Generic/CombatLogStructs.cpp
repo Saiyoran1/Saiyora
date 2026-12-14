@@ -5,6 +5,7 @@
 #include "SaiyoraCombatInterface.h"
 #include "CombatAbility.h"
 #include "CombatLogComponent.h"
+#include "DamageHandler.h"
 #include "SaiyoraCombatLibrary.h"
 
 FLoggedEventSource::FLoggedEventSource(const UObject* InSource)
@@ -173,16 +174,38 @@ bool FLoggedHealthEvent::Write(const UCombatLogComponent* LogComponent, FString&
 	return true;
 }
 
+FLoggedDeathEvent::FLoggedDeathEvent(const UDamageHandler* InVictim, const int InKillingBlowID, const int InID, const float InTime)
+	: FCombatLogEvent(InID, InTime)
+{
+	Victim = UCombatLogComponent::GetCombatantID(InVictim->GetOwner());
+	KillingBlowID = InKillingBlowID;
+}
+
+bool FLoggedDeathEvent::Write(const UCombatLogComponent* LogComponent, FString& OutLog) const
+{
+	FText AppliedToName;
+	if (Victim.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(Victim, AppliedToName))
+	{
+		return false;
+	}
+	OutLog.Append(FString::Printf(TEXT("\"%s\",%i"),
+		*AppliedToName.ToString(), KillingBlowID));
+	return true;
+}
+
 void FCombatLogEventBatch::Clear()
 {
 	BuffApplications.Empty();
 	BuffRemovals.Empty();
 	HealthEvents.Empty();
+	DeathEvents.Empty();
 }
 
 bool FCombatLogEventBatch::HasData() const
 {
 	return BuffApplications.Num() > 0
 		|| BuffRemovals.Num() > 0
-		|| HealthEvents.Num() > 0;
+		|| HealthEvents.Num() > 0
+		|| DeathEvents.Num() > 0;
 }

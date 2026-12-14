@@ -5,6 +5,7 @@
 #include "Components/ActorComponent.h"
 #include "CombatLogComponent.generated.h"
 
+class UDamageHandler;
 struct FHealthEvent;
 class ASaiyoraGameState;
 class UCombatStatusComponent;
@@ -32,9 +33,10 @@ public:
 	//Called client-side when a combatant ID is replicated down, to set the flag for resolving any log events that had IDs with no name yet associated.
 	void OnCombatantAdded(const FCombatant& NewCombatant) { bTryResolveUnlogged = true; }
 	
-	void LogBuffApplyEvent(const FBuffApplyEvent& Event);
-	void LogBuffRemoveEvent(const FBuffRemoveEvent& Event);
-	void LogHealthEvent(const FHealthEvent& Event);
+	int LogBuffApplyEvent(const FBuffApplyEvent& Event);
+	int LogBuffRemoveEvent(const FBuffRemoveEvent& Event);
+	int LogHealthEvent(const FHealthEvent& Event);
+	int LogDeathEvent(const UDamageHandler* Victim, const int KillingBlowID);
 
 private:
 

@@ -204,23 +204,34 @@ void UCombatLogComponent::WriteToLogFile()
 	});
 }
 
-void UCombatLogComponent::LogBuffApplyEvent(const FBuffApplyEvent& Event)
+int UCombatLogComponent::LogBuffApplyEvent(const FBuffApplyEvent& Event)
 {
-	//Queue this event up to be sent to clients at the next log update.
+	const int LogEventID = CombatEventIDCounter++;
 	PendingNetworkLogEvents.AddEvent(FLoggedBuffApplyEvent(Event,
-		CombatEventIDCounter++, GameStateRef->GetServerWorldTimeSeconds()));
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
 }
 
-void UCombatLogComponent::LogBuffRemoveEvent(const FBuffRemoveEvent& Event)
+int UCombatLogComponent::LogBuffRemoveEvent(const FBuffRemoveEvent& Event)
 {
-	//Queue this event up to be sent to clients at the next log update.
+	const int LogEventID = CombatEventIDCounter++;
 	PendingNetworkLogEvents.AddEvent(FLoggedBuffRemoveEvent(Event,
-		CombatEventIDCounter++, GameStateRef->GetServerWorldTimeSeconds()));
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
 }
 
-void UCombatLogComponent::LogHealthEvent(const FHealthEvent& Event)
+int UCombatLogComponent::LogHealthEvent(const FHealthEvent& Event)
 {
-	//Queue this event up to be sent to clients at the next log update.
+	const int LogEventID = CombatEventIDCounter++;
 	PendingNetworkLogEvents.AddEvent(FLoggedHealthEvent(Event,
-		CombatEventIDCounter++, GameStateRef->GetServerWorldTimeSeconds()));
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
+}
+
+int UCombatLogComponent::LogDeathEvent(const UDamageHandler* Victim, const int KillingBlowID)
+{
+	const int LogEventID = CombatEventIDCounter++;
+	PendingNetworkLogEvents.AddEvent(FLoggedDeathEvent(Victim, KillingBlowID,
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
 }

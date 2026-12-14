@@ -31,7 +31,7 @@ struct FHealthEventResult
     UPROPERTY(BlueprintReadOnly)
     bool bSuccess = false;
     //All of the reasons we couldn't apply this health event.
-    UPROPERTY(BlueprintReadOnly)
+    UPROPERTY(BlueprintReadOnly, NotReplicated)
     TArray<EHealthEventFailReason> FailReasons;
     
     //If an incoming health event restriction prevented application, this is a proxy for the restriction.
@@ -43,7 +43,7 @@ struct FHealthEventResult
     TArray<FModifierProxy> IncomingModifiers;
     //Snapshot value of this health event for use in future ApplySnapshottedHealthEvent calls.
     //Includes the list of outgoing modifiers originally applied to this value.
-    UPROPERTY(BlueprintReadOnly)
+    UPROPERTY(BlueprintReadOnly, NotReplicated)
     FHealthEventSnapshot Snapshot;
     
     UPROPERTY(BlueprintReadOnly)
@@ -75,7 +75,7 @@ struct FHealthEventInfo
     AActor* AppliedTo = nullptr;
     UPROPERTY(BlueprintReadOnly)
     AActor* AppliedBy = nullptr;
-    UPROPERTY()
+    UPROPERTY(NotReplicated)
     FCombatantID AppliedByID = FCombatantID();
     UPROPERTY(BlueprintReadOnly)
     UObject* Source = nullptr;
@@ -109,7 +109,7 @@ struct FHealthEvent
     FHealthEventInfo Info;
     UPROPERTY(BlueprintReadOnly)
     FHealthEventResult Result;
-    UPROPERTY(BlueprintReadOnly)
+    UPROPERTY(BlueprintReadOnly, NotReplicated)
     FThreatFromDamage ThreatInfo;
 
 #if !UE_BUILD_SHIPPING
