@@ -5,6 +5,7 @@
 #include "DamageEnums.h"
 #include "CombatLogStructs.generated.h"
 
+struct FPendingResurrection;
 class UDamageHandler;
 struct FHealthEvent;
 class UCombatLogComponent;
@@ -171,15 +172,34 @@ struct FLoggedDeathEvent : public FCombatLogEvent
 	GENERATED_BODY()
 
 	UPROPERTY()
-	FCombatantID Victim = FCombatantID();
+	FCombatantID AppliedTo = FCombatantID();
 	UPROPERTY()
 	int KillingBlowID = -1;
 
 	FLoggedDeathEvent() {}
-	FLoggedDeathEvent(const UDamageHandler* InVictim, const int InKillingBlowID, const int InID, const float InTime);
+	FLoggedDeathEvent(const UDamageHandler* InAppliedTo, const int InKillingBlowID, const int InID, const float InTime);
 
 	virtual bool Write(const UCombatLogComponent* LogComponent, FString& OutLog) const override;
 	virtual const TCHAR* GetEventName() const override { return TEXT("DEATH"); }
+};
+
+USTRUCT()
+struct FLoggedRespawnEvent : public FCombatLogEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FCombatantID AppliedTo = FCombatantID();
+	UPROPERTY()
+	TSubclassOf<UBuff> ResurrectionSource;
+	UPROPERTY()
+	FCombatantID AppliedBy = FCombatantID();
+
+	FLoggedRespawnEvent() {}
+	FLoggedRespawnEvent(const UDamageHandler* InAppliedTo, const FPendingResurrection& InResurrection, const int InID, const float InTime);
+
+	virtual bool Write(const UCombatLogComponent* LogComponent, FString& OutLog) const override;
+	virtual const TCHAR* GetEventName() const override { return TEXT("RESPAWN"); }
 };
 
 USTRUCT()
@@ -196,6 +216,7 @@ public:
 	FLoggedBuffRemoveEvent& AddEvent(const FLoggedBuffRemoveEvent& Event) { return BuffRemovals.Add_GetRef(Event); }
 	FLoggedHealthEvent& AddEvent(const FLoggedHealthEvent& Event) { return HealthEvents.Add_GetRef(Event); }
 	FLoggedDeathEvent& AddEvent(const FLoggedDeathEvent& Event) { return DeathEvents.Add_GetRef(Event); }
+	FLoggedRespawnEvent& AddEvent(const FLoggedRespawnEvent& Event) { return RespawnEvents.Add_GetRef(Event); }
 
 	//Template function for iterating over all events (of all types) in event ID order.
 	template <typename T>
@@ -207,10 +228,12 @@ public:
 		int NextBuffRemoveIdx = 0;
 		int NextHealthEventIdx = 0;
 		int NextDeathEventIdx = 0;
+		int NextRespawnEventIdx = 0;
 		while (BuffApplications.IsValidIndex(NextBuffApplyIdx)
 			|| BuffRemovals.IsValidIndex(NextBuffRemoveIdx)
 			|| HealthEvents.IsValidIndex(NextHealthEventIdx)
 			|| DeathEvents.IsValidIndex(NextDeathEventIdx)
+			|| RespawnEvents.IsValidIndex(NextRespawnEventIdx)
 			/*OR Check all the different indexes for IsValidIndex*/)
 		{
 			NextEventType = ECombatLogEventType::None;
@@ -241,6 +264,12 @@ public:
 				NextEventID = DeathEvents[NextDeathEventIdx].EventID;
 				NextEventType = ECombatLogEventType::Death;
 			}
+			if (RespawnEvents.IsValidIndex(NextRespawnEventIdx)
+				&& RespawnEvents[NextRespawnEventIdx].EventID < NextEventID)
+			{
+				NextEventID = RespawnEvents[NextRespawnEventIdx].EventID;
+				NextEventType = ECombatLogEventType::Respawn;
+			}
 
 			switch (NextEventType)
 			{
@@ -260,6 +289,10 @@ public:
 				Action(DeathEvents[NextDeathEventIdx]);
 				++NextDeathEventIdx;
 				break;
+			case ECombatLogEventType::Respawn :
+				Action(RespawnEvents[NextRespawnEventIdx]);
+				++NextRespawnEventIdx;
+				break;
 			default :
 				break;
 			}
@@ -276,4 +309,6 @@ private:
 	TArray<FLoggedHealthEvent> HealthEvents;
 	UPROPERTY()
 	TArray<FLoggedDeathEvent> DeathEvents;
+	UPROPERTY()
+	TArray<FLoggedRespawnEvent> RespawnEvents;
 };

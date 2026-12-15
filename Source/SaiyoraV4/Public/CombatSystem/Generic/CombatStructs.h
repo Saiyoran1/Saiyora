@@ -144,11 +144,15 @@ protected:
         Stat_DamageTaken = Manager.AddNativeGameplayTag(TEXT("Stat.DamageTaken"));
         Stat_HealingDone = Manager.AddNativeGameplayTag(TEXT("Stat.HealingDone"));
         Stat_HealingTaken = Manager.AddNativeGameplayTag(TEXT("Stat.HealingTaken"));
+        Stat_AbsorbDone = Manager.AddNativeGameplayTag(TEXT("Stat.AbsorbDone"));
+        Stat_AbsorbTaken = Manager.AddNativeGameplayTag(TEXT("Stat.AbsorbTaken"));
         Stat_MaxHealth = Manager.AddNativeGameplayTag(TEXT("Stat.MaxHealth"));
+        
         Stat_AggroRadius = Manager.AddNativeGameplayTag(TEXT("Stat.AggroRadius"));
         Stat_GlobalCooldownLength = Manager.AddNativeGameplayTag(TEXT("Stat.GlobalCooldownLength"));
         Stat_CastLength = Manager.AddNativeGameplayTag(TEXT("Stat.CastLength"));
         Stat_CooldownLength = Manager.AddNativeGameplayTag(TEXT("Stat.CooldownLength"));
+        
         Stat_MaxWalkSpeed = Manager.AddNativeGameplayTag(TEXT("Stat.MaxWalkSpeed"));
         Stat_MaxCrouchSpeed = Manager.AddNativeGameplayTag(TEXT("Stat.MaxCrouchSpeed"));
         Stat_GroundFriction = Manager.AddNativeGameplayTag(TEXT("Stat.GroundFriction"));

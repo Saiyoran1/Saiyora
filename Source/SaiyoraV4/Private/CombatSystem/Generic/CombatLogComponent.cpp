@@ -228,10 +228,18 @@ int UCombatLogComponent::LogHealthEvent(const FHealthEvent& Event)
 	return LogEventID;
 }
 
-int UCombatLogComponent::LogDeathEvent(const UDamageHandler* Victim, const int KillingBlowID)
+int UCombatLogComponent::LogDeathEvent(const UDamageHandler* AppliedTo, const int KillingBlowID)
 {
 	const int LogEventID = CombatEventIDCounter++;
-	PendingNetworkLogEvents.AddEvent(FLoggedDeathEvent(Victim, KillingBlowID,
+	PendingNetworkLogEvents.AddEvent(FLoggedDeathEvent(AppliedTo, KillingBlowID,
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
+}
+
+int UCombatLogComponent::LogRespawnEvent(const UDamageHandler* AppliedTo, const FPendingResurrection& Resurrection)
+{
+	const int LogEventID = CombatEventIDCounter++;
+	PendingNetworkLogEvents.AddEvent(FLoggedRespawnEvent(AppliedTo, Resurrection,
 		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
 	return LogEventID;
 }

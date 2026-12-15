@@ -168,17 +168,12 @@ void UDamageHandler::OnRep_MaxHealth(const float PreviousValue)
 	OnMaxHealthChanged.Broadcast(GetOwner(), PreviousValue, MaxHealth);
 }
 
-void UDamageHandler::OnRep_CurrentAbsorb(const float PreviousValue)
-{
-	OnAbsorbChanged.Broadcast(GetOwner(), PreviousValue, CurrentAbsorb);	
-}
-
 #pragma endregion
 #pragma region Death and Resurrection
 
 void UDamageHandler::KillActor(AActor* Attacker, UObject* Source, const bool bIgnoreDeathRestrictions)
 {
-	ApplyHealthEvent(EHealthEventType::Damage, CurrentHealth, Attacker, Source, EEventHitStyle::Authority, EElementalSchool::None, true, true,
+	ApplyHealthEvent(EHealthEventType::Damage, MaxHealth, Attacker, Source, EEventHitStyle::Authority, EElementalSchool::None, true, true,
 	                 true, bIgnoreDeathRestrictions, FHealthEventModCondition(), FThreatFromDamage());
 }
 
@@ -285,6 +280,7 @@ bool UDamageHandler::RespawnActor_Internal(const bool bForceRespawnLocation, con
 	CurrentAbsorb = 0.0f;
 	
 	DEBUG_LOG_RESPAWN(this, Resurrection);
+	GameStateRef->GetCombatLog()->LogRespawnEvent(this, Resurrection);
 
 	if (PreviousAbsorb != CurrentAbsorb)
 	{
@@ -486,9 +482,13 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::InvalidSource);
 	}
-	if (EventType == EHealthEventType::None || Amount < 0.0f)
+	if (EventType == EHealthEventType::None)
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::InvalidEvent);
+	}
+	if (Amount < 0.0f)
+	{
+		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::NegativeValue);
 	}
 	bool bCanTakeEventType = false;
 	switch (EventType)
@@ -512,6 +512,11 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::Dead);
 	}
+	//If this is an absorb, it must be applied via the Absorb buff function.
+	if (EventType == EHealthEventType::Absorb && IsValid(Source) && !Source->IsA(UAbsorbFunction::StaticClass()))
+	{
+		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::AbsorbNotFromBuffFunction);
+	}
 	//NPCs resetting or uninitialized cannot take damage.
 	if (EventType == EHealthEventType::Damage
 		&& IsValid(NPCComponentRef)
@@ -525,6 +530,13 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		DEBUG_LOG_HEALTH_EVENT_FAIL(this, HealthEvent);
 		return HealthEvent;
+	}
+	//Switch out the source from the absorb function to its owning buff. It was only set to the buff function for validation purposes.
+	//This lets us make sure only that buff function can apply absorbs, and then we can use the owning buff for modifiers/restrictions.
+	//We already verified above that the source is this buff function, so casting is safe here.
+	if (EventType == EHealthEventType::Absorb)
+	{
+		HealthEvent.Info.Source = Cast<UAbsorbFunction>(HealthEvent.Info.Source)->GetOwningBuff();
 	}
 
 	UDamageHandler* GeneratorComponent = AppliedBy->Implements<USaiyoraCombatInterface>() ?
@@ -556,81 +568,124 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 			return HealthEvent;
 		}
 	}
-
-	HealthEvent.Result.bSuccess = true;
+	
 	const float PreviousAbsorb = CurrentAbsorb;
 	const float PreviousHealth = CurrentHealth;
 	FDeathRestriction DeathRestriction;
 	bool bRestrictedKillingBlow = false;
 	bool bAddedPendingKillingBlow = false;
-	if (EventType == EHealthEventType::Damage)
+	switch (EventType)
 	{
-		HealthEvent.Result.PreviousValue = CurrentHealth;
-		float RemainingDamage = HealthEvent.Info.Value;
-		if (!bBypassAbsorbs)
+	case EHealthEventType::Damage :
 		{
-			if (CurrentAbsorb >= RemainingDamage)
+			HealthEvent.Result.PreviousValue = CurrentHealth;
+			float RemainingDamage = HealthEvent.Info.Value;
+			if (!bBypassAbsorbs)
 			{
-				RemainingDamage = 0.0f;
-				CurrentAbsorb = FMath::Clamp(CurrentAbsorb - HealthEvent.Info.Value, 0.0f, MaxHealth);
+				if (CurrentAbsorb >= RemainingDamage)
+				{
+					RemainingDamage = 0.0f;
+					CurrentAbsorb = FMath::Clamp(CurrentAbsorb - HealthEvent.Info.Value, 0.0f, MaxHealth);
+				}
+				else
+				{
+					RemainingDamage -= CurrentAbsorb;
+					CurrentAbsorb = 0.0f;
+				}
+				HealthEvent.Result.AmountAbsorbed = PreviousAbsorb - CurrentAbsorb;
+			}
+			CurrentHealth = FMath::Clamp(CurrentHealth - RemainingDamage, 0.0f, MaxHealth);
+			HealthEvent.Result.NewValue = CurrentHealth;
+			HealthEvent.Result.AppliedValue = HealthEvent.Result.PreviousValue - CurrentHealth;
+			HealthEvent.Result.Overflow = RemainingDamage - HealthEvent.Result.AppliedValue;
+			HealthEvent.Result.bSuccess = true;
+			if (CurrentHealth == 0.0f)
+			{
+				HealthEvent.Result.bKillingBlow = true;
+				if (!bIgnoreDeathRestrictions && DeathRestrictions.IsRestricted(DeathRestriction, HealthEvent))
+				{
+					HealthEvent.Result.bKillingBlow = false;
+					bRestrictedKillingBlow = true;
+					//If we don't already have a pending killing blow, set this to be our pending killing blow.
+					//Until we are healed above 1 health, any death restriction removal will trigger re-evaluation of the pending killing blow to see if it is now allowed to kill us.
+					if (!bHasPendingKillingBlow)
+					{
+						bHasPendingKillingBlow = true;
+						PendingKillingBlow = HealthEvent;
+						bAddedPendingKillingBlow = true;
+					}
+				}
+				//Set this flag because we are going to die at the end of this function call.
+				//This refuses any further health events until Die() has finished.
+				//Otherwise, the health/absorb/health event delegates could fire off more health events that can result in extra killing blows.
+				if (HealthEvent.Result.bKillingBlow)
+				{
+					bDying = true;
+				}
+			}
+		}
+		break;
+	case EHealthEventType::Healing :
+		{
+			HealthEvent.Result.PreviousValue = CurrentHealth;
+			CurrentHealth = FMath::Clamp(CurrentHealth + HealthEvent.Info.Value, 0.0f, MaxHealth);
+			HealthEvent.Result.NewValue = CurrentHealth;
+			HealthEvent.Result.AppliedValue = CurrentHealth - HealthEvent.Result.PreviousValue;
+			HealthEvent.Result.Overflow = HealthEvent.Info.Value - HealthEvent.Result.AppliedValue;
+			HealthEvent.Result.bSuccess = true;
+			if (bHasPendingKillingBlow && CurrentHealth > 0.0f)
+			{
+				bHasPendingKillingBlow = false;
+				PendingKillingBlow = FHealthEvent();
+				PendingKillingBlowLogID = -1;
+			}
+		}
+		break;
+	case EHealthEventType::Absorb :
+		{
+			HealthEvent.Result.PreviousValue = CurrentAbsorb;
+			//We swapped the source from UAbsorbFunction to its owning UBuff above, so this shouldn't ever be null.
+			UBuff* SourceAsBuff = Cast<UBuff>(HealthEvent.Info.Source);
+			int FoundIdx = -1;
+			for (int i = 0; i < Absorbs.Num(); i++)
+			{
+				if (Absorbs[i].Source == SourceAsBuff)
+				{
+					FoundIdx = i;
+					break;
+				}
+			}
+			float ValueToApply = HealthEvent.Info.Value;
+			if (FoundIdx != -1)
+			{
+				ValueToApply = FMath::Min(MaxHealth - (CurrentAbsorb - Absorbs[FoundIdx].Value), HealthEvent.Info.Value);
 			}
 			else
 			{
-				RemainingDamage -= CurrentAbsorb;
-				CurrentAbsorb = 0.0f;
+				ValueToApply = FMath::Min(MaxHealth - CurrentAbsorb, HealthEvent.Info.Value);
 			}
-			HealthEvent.Result.AmountAbsorbed = PreviousAbsorb - CurrentAbsorb;
-		}
-		CurrentHealth = FMath::Clamp(CurrentHealth - RemainingDamage, 0.0f, MaxHealth);
-		HealthEvent.Result.NewValue = CurrentHealth;
-		HealthEvent.Result.AppliedValue = HealthEvent.Result.PreviousValue - CurrentHealth;
-		HealthEvent.Result.Overflow = RemainingDamage - HealthEvent.Result.AppliedValue;
-		if (CurrentHealth == 0.0f)
-		{
-			HealthEvent.Result.bKillingBlow = true;
-			if (!bIgnoreDeathRestrictions && DeathRestrictions.IsRestricted(DeathRestriction, HealthEvent))
+			//One last check for whether we're below 0, after clamping so we don't exceed max health.
+			if (ValueToApply <= 0.0f)
 			{
-				HealthEvent.Result.bKillingBlow = false;
-				bRestrictedKillingBlow = true;
-				//If we don't already have a pending killing blow, set this to be our pending killing blow.
-				//Until we are healed above 1 health, any death restriction removal will trigger re-evaluation of the pending killing blow to see if it is now allowed to kill us.
-				if (!bHasPendingKillingBlow)
-				{
-					bHasPendingKillingBlow = true;
-					PendingKillingBlow = HealthEvent;
-					bAddedPendingKillingBlow = true;
-				}
+				HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::AbsorbClampedZeroOrLess);
+				DEBUG_LOG_HEALTH_EVENT_FAIL(this, HealthEvent);
+				return HealthEvent;
 			}
-			//Set this flag because we are going to die at the end of this function call.
-			//This refuses any further health events until Die() has finished.
-			//Otherwise, the health/absorb/health event delegates could fire off more health events that can result in extra killing blows.
-			if (HealthEvent.Result.bKillingBlow)
+			//Absorbs are eaten newest first, so a refresh needs to move an existing absorb value to the end of the array.
+			if (FoundIdx != -1)
 			{
-				bDying = true;
+				Absorbs.RemoveAt(FoundIdx);
 			}
+			Absorbs.Emplace(SourceAsBuff, ValueToApply);
+			RecalculateAbsorbValue();
+			HealthEvent.Result.NewValue = CurrentAbsorb;
+			HealthEvent.Result.AppliedValue = CurrentAbsorb - HealthEvent.Result.PreviousValue;
+			HealthEvent.Result.Overflow = HealthEvent.Info.Value - ValueToApply;
+			HealthEvent.Result.bSuccess = true;
 		}
-	}
-	else if (EventType == EHealthEventType::Healing)
-	{
-		HealthEvent.Result.PreviousValue = CurrentHealth;
-		CurrentHealth = FMath::Clamp(CurrentHealth + HealthEvent.Info.Value, 0.0f, MaxHealth);
-		HealthEvent.Result.NewValue = CurrentHealth;
-		HealthEvent.Result.AppliedValue = CurrentHealth - HealthEvent.Result.PreviousValue;
-		HealthEvent.Result.Overflow = HealthEvent.Info.Value - HealthEvent.Result.AppliedValue;
-		if (bHasPendingKillingBlow && CurrentHealth > 0.0f)
-		{
-			bHasPendingKillingBlow = false;
-			PendingKillingBlow = FHealthEvent();
-			PendingKillingBlowLogID = -1;
-		}
-	}
-	else if (EventType == EHealthEventType::Absorb)
-	{
-		HealthEvent.Result.PreviousValue = CurrentAbsorb;
-		CurrentAbsorb = FMath::Clamp(CurrentAbsorb + HealthEvent.Info.Value, 0.0f, MaxHealth);
-		HealthEvent.Result.NewValue = CurrentAbsorb;
-		HealthEvent.Result.AppliedValue = CurrentAbsorb - HealthEvent.Result.PreviousValue;
-		HealthEvent.Result.Overflow = HealthEvent.Info.Value - HealthEvent.Result.AppliedValue;
+		break;
+	default :
+		break;
 	}
 	
 	DEBUG_LOG_HEALTH_EVENT(this, HealthEvent);
@@ -715,6 +770,47 @@ void UDamageHandler::ClientNotifyOfOutgoingHealthEvent_Implementation(const FHea
 void UDamageHandler::ClientNotifyOfIncomingHealthEvent_Implementation(const FHealthEvent& HealthEvent)
 {
 	OnIncomingHealthEvent.Broadcast(HealthEvent);
+}
+
+#pragma endregion
+#pragma region Absorbs
+
+void UDamageHandler::RemoveAbsorb(const UBuff* Source)
+{
+	const float PreviousAbsorb = CurrentAbsorb;
+	bool bRemoved = false;
+	for (int i = 0; i < Absorbs.Num(); i++)
+	{
+		if (Absorbs[i].Source == Source)
+		{
+			Absorbs.RemoveAt(i);
+			bRemoved = true;
+			break;
+		}
+	}
+	if (bRemoved)
+	{
+		RecalculateAbsorbValue();
+		if (CurrentAbsorb != PreviousAbsorb)
+		{
+			OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
+		}
+	}
+}
+
+void UDamageHandler::RecalculateAbsorbValue()
+{
+	CurrentAbsorb = 0.0f;
+	for (const FAbsorb& Absorb : Absorbs)
+	{
+		CurrentAbsorb += Absorb.Value;
+	}
+	CurrentAbsorb = FMath::Clamp(CurrentAbsorb, 0.0f, MaxHealth);
+}
+
+void UDamageHandler::OnRep_CurrentAbsorb(const float PreviousValue)
+{
+	OnAbsorbChanged.Broadcast(GetOwner(), PreviousValue, CurrentAbsorb);	
 }
 
 #pragma endregion

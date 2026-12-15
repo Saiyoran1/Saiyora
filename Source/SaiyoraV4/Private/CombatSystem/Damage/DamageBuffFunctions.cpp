@@ -336,3 +336,113 @@ void UPendingResurrectionFunction::OnLifeStatusChanged(AActor* Actor, const ELif
 }
 
 #pragma endregion 
+#pragma region Absorb
+
+void UAbsorbFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
+{
+	if (!GetOwningBuff()->HasAuthority())
+	{
+		return;
+	}
+	TargetHandler = ISaiyoraCombatInterface::Execute_GetDamageHandler(GetOwningBuff()->GetAppliedTo());
+	if (!IsValid(TargetHandler))
+	{
+		return;
+	}
+	//This will set the value based on stacks and snapshotting.
+	UpdateAbsorbValue();
+	if (bSnapshots)
+	{
+		TargetHandler->ApplySnapshottedHealthEvent(EHealthEventType::Absorb, FHealthEventSnapshot(AbsorbValue, SnapshotModifiers), GetOwningBuff()->GetAppliedBy(),
+			this, HitStyle, EventSchool, false, bIgnoresModifiers,bIgnoresRestrictions, false, ThreatInfo);
+	}
+	else
+	{
+		TargetHandler->ApplyHealthEvent(EHealthEventType::Absorb, AbsorbValue, GetOwningBuff()->GetAppliedBy(),
+			this, HitStyle, EventSchool, false, bIgnoresModifiers,
+			bIgnoresRestrictions, false, FHealthEventModCondition(), ThreatInfo);
+	}
+}
+
+void UAbsorbFunction::OnChange(const FBuffApplyEvent& ApplyEvent)
+{
+	if (!GetOwningBuff()->HasAuthority())
+	{
+		return;
+	}
+	if (!IsValid(TargetHandler))
+	{
+		return;
+	}
+	//This will set the value based on stacks and snapshotting.
+	UpdateAbsorbValue();
+	if (bSnapshots)
+	{
+		TargetHandler->ApplySnapshottedHealthEvent(EHealthEventType::Absorb, FHealthEventSnapshot(AbsorbValue, SnapshotModifiers), GetOwningBuff()->GetAppliedBy(),
+			this, HitStyle, EventSchool, false, bIgnoresModifiers,bIgnoresRestrictions, false, ThreatInfo);
+	}
+	else
+	{
+		TargetHandler->ApplyHealthEvent(EHealthEventType::Absorb, AbsorbValue, GetOwningBuff()->GetAppliedBy(),
+			this, HitStyle, EventSchool, false, bIgnoresModifiers,
+			bIgnoresRestrictions, false, FHealthEventModCondition(), ThreatInfo);
+	}
+}
+
+void UAbsorbFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
+{
+	if (!GetOwningBuff()->HasAuthority())
+	{
+		return;
+	}
+	if (!IsValid(TargetHandler))
+	{
+		return;
+	}
+	TargetHandler->RemoveAbsorb(GetOwningBuff());
+}
+
+bool UAbsorbFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const
+{
+	//Fail if the target cannot take any absorb.
+	const UDamageHandler* TargetDamageHandler = ISaiyoraCombatInterface::Execute_GetDamageHandler(ApplyEvent.AppliedTo);
+	if (!IsValid(TargetDamageHandler) || TargetDamageHandler->GetCurrentAbsorb() >= TargetDamageHandler->GetMaxHealth()
+		|| !TargetDamageHandler->CanEverReceiveHealing())
+	{
+		return true;
+	}
+	return false;
+}
+
+void UAbsorbFunction::UpdateAbsorbValue()
+{
+	AbsorbValue = BaseValue * (bScalesWithStacks ? GetOwningBuff()->GetCurrentStacks() : 1);
+	SnapshotModifiers.Empty();
+	if (!bSnapshots || bIgnoresModifiers)
+	{
+		return;
+	}
+	const UDamageHandler* GeneratorComponent = IsValid(GetOwningBuff()->GetAppliedBy()) && GetOwningBuff()->GetAppliedBy()->Implements<USaiyoraCombatInterface>()
+		? ISaiyoraCombatInterface::Execute_GetDamageHandler(GetOwningBuff()->GetAppliedBy()) : nullptr;
+	if (!IsValid(GeneratorComponent))
+	{
+		return;
+	}
+	FHealthEventInfo SnapshotInfo;
+	SnapshotInfo.EventType = EHealthEventType::Absorb;
+	SnapshotInfo.Value = AbsorbValue;
+	SnapshotInfo.Source = GetOwningBuff();
+	SnapshotInfo.AppliedBy = GetOwningBuff()->GetAppliedBy();
+	SnapshotInfo.AppliedByID = UCombatLogComponent::GetCombatantID(GetOwningBuff()->GetAppliedBy());
+	SnapshotInfo.AppliedTo = GetOwningBuff()->GetAppliedTo();
+	const UCombatStatusComponent* AppliedByCombatStatusComp = ISaiyoraCombatInterface::Execute_GetCombatStatusComponent(SnapshotInfo.AppliedBy);
+	SnapshotInfo.AppliedByPlane = IsValid(AppliedByCombatStatusComp) ? AppliedByCombatStatusComp->GetCurrentPlane() : ESaiyoraPlane::Both;
+	const UCombatStatusComponent* AppliedToCombatStatusComp = ISaiyoraCombatInterface::Execute_GetCombatStatusComponent(SnapshotInfo.AppliedTo);
+	SnapshotInfo.AppliedToPlane = IsValid(AppliedToCombatStatusComp) ? AppliedToCombatStatusComp->GetCurrentPlane() : ESaiyoraPlane::Both;
+	SnapshotInfo.AppliedXPlane = UAbilityFunctionLibrary::IsXPlane(SnapshotInfo.AppliedByPlane, SnapshotInfo.AppliedToPlane);
+	SnapshotInfo.HitStyle = HitStyle;
+	SnapshotInfo.School = EventSchool;
+	AbsorbValue = GeneratorComponent->ApplyHealthEventModifiers(ECombatEventDirection::Outgoing, SnapshotInfo, SnapshotModifiers);
+}
+
+#pragma endregion 

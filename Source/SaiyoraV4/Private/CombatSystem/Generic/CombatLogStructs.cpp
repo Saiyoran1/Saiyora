@@ -5,6 +5,7 @@
 #include "SaiyoraCombatInterface.h"
 #include "CombatAbility.h"
 #include "CombatLogComponent.h"
+#include "DamageBuffFunctions.h"
 #include "DamageHandler.h"
 #include "SaiyoraCombatLibrary.h"
 
@@ -174,23 +175,57 @@ bool FLoggedHealthEvent::Write(const UCombatLogComponent* LogComponent, FString&
 	return true;
 }
 
-FLoggedDeathEvent::FLoggedDeathEvent(const UDamageHandler* InVictim, const int InKillingBlowID, const int InID, const float InTime)
+FLoggedDeathEvent::FLoggedDeathEvent(const UDamageHandler* InAppliedTo, const int InKillingBlowID, const int InID, const float InTime)
 	: FCombatLogEvent(InID, InTime)
 {
-	Victim = UCombatLogComponent::GetCombatantID(InVictim->GetOwner());
+	AppliedTo = UCombatLogComponent::GetCombatantID(InAppliedTo->GetOwner());
 	KillingBlowID = InKillingBlowID;
 }
 
 bool FLoggedDeathEvent::Write(const UCombatLogComponent* LogComponent, FString& OutLog) const
 {
 	FText AppliedToName;
-	if (Victim.IsValid()
-		&& !LogComponent->GetCombatantDisplayName(Victim, AppliedToName))
+	if (AppliedTo.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedTo, AppliedToName))
 	{
 		return false;
 	}
 	OutLog.Append(FString::Printf(TEXT("\"%s\",%i"),
 		*AppliedToName.ToString(), KillingBlowID));
+	return true;
+}
+
+FLoggedRespawnEvent::FLoggedRespawnEvent(const UDamageHandler* InAppliedTo, const FPendingResurrection& InResurrection, const int InID, const float InTime)
+	: FCombatLogEvent(InID, InTime)
+{
+	AppliedTo = UCombatLogComponent::GetCombatantID(InAppliedTo->GetOwner());
+	if (IsValid(InResurrection.Source))
+	{
+		ResurrectionSource = InResurrection.BuffClass;
+		AppliedBy = InResurrection.Source->GetOwningBuff()->GetAppliedByCombatantID();
+	}
+}
+
+bool FLoggedRespawnEvent::Write(const UCombatLogComponent* LogComponent, FString& OutLog) const
+{
+	FText AppliedToName;
+	if (AppliedTo.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedTo, AppliedToName))
+	{
+		return false;
+	}
+	FText AppliedByName;
+	if (AppliedBy.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedBy, AppliedByName))
+	{
+		return false;
+	}
+	TArray<FString> Strings;
+	Strings.Add(FString::Printf(TEXT("\"%s\""), *AppliedToName.ToString()));
+	Strings.Add(GetNameSafe(ResurrectionSource));
+	Strings.Add(FString::Printf(TEXT("\"%s\""), *AppliedByName.ToString()));
+
+	OutLog.Append(FString::Join(Strings, TEXT(",")));
 	return true;
 }
 
@@ -200,6 +235,7 @@ void FCombatLogEventBatch::Clear()
 	BuffRemovals.Empty();
 	HealthEvents.Empty();
 	DeathEvents.Empty();
+	RespawnEvents.Empty();
 }
 
 bool FCombatLogEventBatch::HasData() const
@@ -207,5 +243,6 @@ bool FCombatLogEventBatch::HasData() const
 	return BuffApplications.Num() > 0
 		|| BuffRemovals.Num() > 0
 		|| HealthEvents.Num() > 0
-		|| DeathEvents.Num() > 0;
+		|| DeathEvents.Num() > 0
+		|| RespawnEvents.Num() > 0;
 }

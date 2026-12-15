@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "CombatLogStructs.h"
 #include "CombatStructs.h"
+#include "DamageStructs.h"
 #include "Components/ActorComponent.h"
 #include "CombatLogComponent.generated.h"
 
@@ -36,7 +37,8 @@ public:
 	int LogBuffApplyEvent(const FBuffApplyEvent& Event);
 	int LogBuffRemoveEvent(const FBuffRemoveEvent& Event);
 	int LogHealthEvent(const FHealthEvent& Event);
-	int LogDeathEvent(const UDamageHandler* Victim, const int KillingBlowID);
+	int LogDeathEvent(const UDamageHandler* AppliedTo, const int KillingBlowID);
+	int LogRespawnEvent(const UDamageHandler* AppliedTo, const FPendingResurrection& Resurrection);
 
 private:
 

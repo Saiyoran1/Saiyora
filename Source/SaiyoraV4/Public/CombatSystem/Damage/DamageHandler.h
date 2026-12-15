@@ -54,8 +54,6 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetMaxHealth() const { return MaxHealth; }
 	UFUNCTION(BlueprintPure, Category = "Health")
-	float GetCurrentAbsorb() const { return CurrentAbsorb; }
-	UFUNCTION(BlueprintPure, Category = "Health")
 	bool HasHealth() const { return bHasHealth; }
 	UFUNCTION(BlueprintPure, Category = "Health")
 	bool IsDead() const { return bHasHealth && LifeStatus != ELifeStatus::Alive; }
@@ -64,8 +62,6 @@ public:
 	FHealthChangeNotification OnHealthChanged;
 	UPROPERTY(BlueprintAssignable)
 	FHealthChangeNotification OnMaxHealthChanged;
-	UPROPERTY(BlueprintAssignable)
-	FHealthChangeNotification OnAbsorbChanged;
 
 private:
 
@@ -84,10 +80,6 @@ private:
 	float MaxHealth = 1.0f;
 	UFUNCTION()
 	void OnRep_MaxHealth(const float PreviousValue);
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentAbsorb)
-	float CurrentAbsorb = 0.0f;
-	UFUNCTION()
-	void OnRep_CurrentAbsorb(const float PreviousValue);
 	
 	void UpdateMaxHealth(const float NewMaxHealth);
 	FStatCallback MaxHealthStatCallback;
@@ -256,6 +248,29 @@ private:
     void ClientNotifyOfOutgoingHealthEvent(const FHealthEvent& HealthEvent);
 
 #pragma endregion
+#pragma region Absorbs
+
+public:
+
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetCurrentAbsorb() const { return CurrentAbsorb; }
+	
+	void RemoveAbsorb(const UBuff* Source);
+
+	UPROPERTY(BlueprintAssignable)
+	FHealthChangeNotification OnAbsorbChanged;
+
+private:
+
+	UPROPERTY()
+	TArray<FAbsorb> Absorbs;
+	void RecalculateAbsorbValue();
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentAbsorb)
+	float CurrentAbsorb = 0.0f;
+	UFUNCTION()
+	void OnRep_CurrentAbsorb(const float PreviousValue);
+
+#pragma endregion 
 #pragma region DEBUG
 #if !UE_BUILD_SHIPPING
 

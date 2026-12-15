@@ -59,7 +59,7 @@ enum class EHealthEventFailReason : uint8
     InvalidSource,
     //Actor applying the health event wasn't valid.
     InvalidAppliedBy,
-    //Event type or amount was invalid.
+    //Event type was invalid.
     InvalidEvent,
     //Target can't receive this type of health event.
     CantTakeEventType,
@@ -71,4 +71,10 @@ enum class EHealthEventFailReason : uint8
     OutgoingRestriction,
     //Custom restriction to incoming health events.
     IncomingRestriction,
+    //The event tried to apply a negative value before modifiers.
+    NegativeValue,
+    //The event was an absorb, but its source was not the absorb buff function.
+    AbsorbNotFromBuffFunction,
+    //The absorb value was zero or less after the max health clamp was applied.
+    AbsorbClampedZeroOrLess,
 };

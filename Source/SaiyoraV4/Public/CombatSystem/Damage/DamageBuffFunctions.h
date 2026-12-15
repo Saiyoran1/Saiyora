@@ -169,3 +169,43 @@ private:
 	UFUNCTION()
 	void OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
 };
+
+UCLASS()
+class SAIYORAV4_API UAbsorbFunction : public UBuffFunction
+{
+	GENERATED_BODY()
+
+public:
+	
+	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
+	virtual void OnChange(const FBuffApplyEvent& ApplyEvent) override;
+	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+
+private:
+	
+	UPROPERTY(EditAnywhere)
+	float BaseValue = 1.0f;
+	UPROPERTY(EditAnywhere)
+	EElementalSchool EventSchool = EElementalSchool::None;
+	UPROPERTY(EditAnywhere)
+	bool bIgnoresRestrictions = false;
+	UPROPERTY(EditAnywhere)
+	bool bIgnoresModifiers = false;
+	UPROPERTY(EditAnywhere)
+	bool bSnapshots = false;
+	UPROPERTY(EditAnywhere)
+	bool bScalesWithStacks = true;
+	UPROPERTY(EditAnywhere)
+	EEventHitStyle HitStyle = EEventHitStyle::Direct;
+
+	UPROPERTY(EditAnywhere)
+	FThreatFromDamage ThreatInfo;
+	
+	void UpdateAbsorbValue();
+	float AbsorbValue = 0.0f;
+	TArray<FModifierProxy> SnapshotModifiers;
+	
+	UPROPERTY()
+	UDamageHandler* TargetHandler = nullptr;
+};

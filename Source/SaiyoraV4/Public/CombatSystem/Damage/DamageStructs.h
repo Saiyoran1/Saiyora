@@ -6,6 +6,7 @@
 #include "ThreatStructs.h"
 #include "DamageStructs.generated.h"
 
+class UAbsorbFunction;
 class UPendingResurrectionFunction;
 
 USTRUCT(BlueprintType)
@@ -144,6 +145,21 @@ struct FPendingResurrection
     FPendingResurrection(UPendingResurrectionFunction* InResFunction);
 
     FORCEINLINE bool operator==(const FPendingResurrection& Other) const { return Other.ResID == ResID; }
+};
+
+USTRUCT()
+struct FAbsorb
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    UBuff* Source = nullptr;
+    UPROPERTY()
+    float Value = 0.0f;
+    
+    FAbsorb() {}
+    FAbsorb(UBuff* InSource, const float InValue)
+        : Source(InSource), Value(InValue) {}
 };
 
 DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(bool, FHealthEventRestriction, const FHealthEventInfo&, EventInfo);
