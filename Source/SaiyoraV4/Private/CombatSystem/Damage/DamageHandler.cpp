@@ -574,6 +574,7 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	FDeathRestriction DeathRestriction;
 	bool bRestrictedKillingBlow = false;
 	bool bAddedPendingKillingBlow = false;
+	TArray<UBuff*> DepletedAbsorbs;
 	switch (EventType)
 	{
 	case EHealthEventType::Damage :
@@ -582,17 +583,22 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 			float RemainingDamage = HealthEvent.Info.Value;
 			if (!bBypassAbsorbs)
 			{
-				if (CurrentAbsorb >= RemainingDamage)
+				for (int i = Absorbs.Num() - 1; i >= 0; i--)
 				{
-					RemainingDamage = 0.0f;
-					CurrentAbsorb = FMath::Clamp(CurrentAbsorb - HealthEvent.Info.Value, 0.0f, MaxHealth);
+					const float AmountToSubtract = FMath::Min(RemainingDamage, Absorbs[i].Value);
+					Absorbs[i].Value -= AmountToSubtract;
+					RemainingDamage -= AmountToSubtract;
+					if (Absorbs[i].Value == 0.0f)
+					{
+						DepletedAbsorbs.Add(Absorbs[i].Source);
+					}
+					if (RemainingDamage <= 0.0f)
+					{
+						break;
+					}
 				}
-				else
-				{
-					RemainingDamage -= CurrentAbsorb;
-					CurrentAbsorb = 0.0f;
-				}
-				HealthEvent.Result.AmountAbsorbed = PreviousAbsorb - CurrentAbsorb;
+				RecalculateAbsorbValue();
+				HealthEvent.Result.AmountAbsorbed = HealthEvent.Info.Value - RemainingDamage;
 			}
 			CurrentHealth = FMath::Clamp(CurrentHealth - RemainingDamage, 0.0f, MaxHealth);
 			HealthEvent.Result.NewValue = CurrentHealth;
@@ -718,6 +724,23 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	if (IsValid(GeneratorComponent))
 	{
 		GeneratorComponent->NotifyOfOutgoingHealthEvent(HealthEvent);
+	}
+	//If this event depleted any absorbs, remove their buffs.
+	for (UBuff* Absorb : DepletedAbsorbs)
+	{
+		if (IsValid(Absorb) && IsValid(Absorb->GetHandler()))
+		{
+			//Check that the absorb is still in the list and depleted.
+			//Since we fire delegates before this, it's possible an absorb could have refreshed or removed itself.
+			for (int i = Absorbs.Num() - 1; i >= 0; i--)
+			{
+				if (Absorbs[i].Source == Absorb && Absorbs[i].Value == 0.0f)
+				{
+					Absorb->GetHandler()->RemoveBuff(Absorb, EBuffExpireReason::Absolute);
+					break;
+				}
+			}
+		}
 	}
 	if (HealthEvent.Result.bKillingBlow)
 	{
