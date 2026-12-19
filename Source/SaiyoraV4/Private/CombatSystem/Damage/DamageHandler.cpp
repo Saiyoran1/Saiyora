@@ -133,8 +133,14 @@ void UDamageHandler::UpdateMaxHealth(const float NewMaxHealth)
 		{
 			CurrentHealth = FMath::Clamp((CurrentHealth / PreviousMaxHealth) * MaxHealth, 1.0f, MaxHealth);
 		}
+		//Clamp absorbs to max health. We do this by basically applying damage equal to the amount the current absorb value exceeds max health by.
 		const float PreviousAbsorb = CurrentAbsorb;
-		CurrentAbsorb = FMath::Clamp(CurrentAbsorb, 0.0f, MaxHealth);
+		TArray<UBuff*> DepletedAbsorbs;
+		if (CurrentAbsorb > MaxHealth)
+		{
+			float Difference = CurrentAbsorb - MaxHealth;
+			ApplyDamageToAbsorbs(Difference, DepletedAbsorbs);
+		}
 		
 		DEBUG_LOG_MAX_HEALTH_UPDATE(this, PreviousMaxHealth, MaxHealth, PreviousHealth, CurrentHealth, PreviousAbsorb, CurrentAbsorb);
 
@@ -147,6 +153,8 @@ void UDamageHandler::UpdateMaxHealth(const float NewMaxHealth)
 		{
 			OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
 		}
+		//Remove any absorb buffs that were depleted by a reduction in max health.
+		CleanupDepletedAbsorbs(DepletedAbsorbs);
 	}
 }
 
@@ -197,13 +205,6 @@ void UDamageHandler::Die(const int KillingBlowEventID, const int KillingBlowLogI
 		bHasPendingKillingBlow = false;
 		PendingKillingBlow = FHealthEvent();
 		PendingKillingBlowLogID = -1;
-	}
-	//Reset absorb and health to 0.
-	if (CurrentAbsorb != 0.0f)
-	{
-		const float PreviousAbsorb = CurrentAbsorb;
-		CurrentAbsorb = 0.0f;
-		OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
 	}
 	if (CurrentHealth != 0.0f)
 	{
@@ -276,16 +277,10 @@ bool UDamageHandler::RespawnActor_Internal(const bool bForceRespawnLocation, con
 	const ELifeStatus PreviousStatus = LifeStatus;
 	LifeStatus = ELifeStatus::Alive;
 	CurrentHealth = FMath::Clamp(MaxHealth * (bForceHealthPercentage ? FMath::Clamp(OverrideHealthPercentage, 0.0f, 1.0f) : 1.0f), 1.0f, MaxHealth);
-	const float PreviousAbsorb = CurrentAbsorb;
-	CurrentAbsorb = 0.0f;
 	
 	DEBUG_LOG_RESPAWN(this, Resurrection);
 	GameStateRef->GetCombatLog()->LogRespawnEvent(this, Resurrection);
-
-	if (PreviousAbsorb != CurrentAbsorb)
-	{
-		OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
-	}
+	
 	OnHealthChanged.Broadcast(GetOwner(), 0.0f, CurrentHealth);
 	OnLifeStatusChanged.Broadcast(GetOwner(), PreviousStatus, ELifeStatus::Alive);
 	return true;
@@ -508,7 +503,10 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::CantTakeEventType);
 	}
-	if (IsDead() || bDying)
+	//There is an edge case where you can apply absorbs to dead targets.
+	//I'm allowing this because the alternative is that the bIgnoreDeath flag lets you apply a buff that has an absorb, which would then apply zero absorb.
+	//Absorbs don't get removed on death if the buffs are bIgnoreDeath flagged, so it makes sense to me that we shouldn't refuse new absorbs either.
+	if ((IsDead() || bDying) && EventType != EHealthEventType::Absorb)
 	{
 		HealthEvent.Result.FailReasons.AddUnique(EHealthEventFailReason::Dead);
 	}
@@ -583,21 +581,8 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 			float RemainingDamage = HealthEvent.Info.Value;
 			if (!bBypassAbsorbs)
 			{
-				for (int i = Absorbs.Num() - 1; i >= 0; i--)
-				{
-					const float AmountToSubtract = FMath::Min(RemainingDamage, Absorbs[i].Value);
-					Absorbs[i].Value -= AmountToSubtract;
-					RemainingDamage -= AmountToSubtract;
-					if (Absorbs[i].Value == 0.0f)
-					{
-						DepletedAbsorbs.Add(Absorbs[i].Source);
-					}
-					if (RemainingDamage <= 0.0f)
-					{
-						break;
-					}
-				}
-				RecalculateAbsorbValue();
+				//This will drain RemainingDamage as it damages absorbs.
+				ApplyDamageToAbsorbs(RemainingDamage, DepletedAbsorbs);
 				HealthEvent.Result.AmountAbsorbed = HealthEvent.Info.Value - RemainingDamage;
 			}
 			CurrentHealth = FMath::Clamp(CurrentHealth - RemainingDamage, 0.0f, MaxHealth);
@@ -726,22 +711,8 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 		GeneratorComponent->NotifyOfOutgoingHealthEvent(HealthEvent);
 	}
 	//If this event depleted any absorbs, remove their buffs.
-	for (UBuff* Absorb : DepletedAbsorbs)
-	{
-		if (IsValid(Absorb) && IsValid(Absorb->GetHandler()))
-		{
-			//Check that the absorb is still in the list and depleted.
-			//Since we fire delegates before this, it's possible an absorb could have refreshed or removed itself.
-			for (int i = Absorbs.Num() - 1; i >= 0; i--)
-			{
-				if (Absorbs[i].Source == Absorb && Absorbs[i].Value == 0.0f)
-				{
-					Absorb->GetHandler()->RemoveBuff(Absorb, EBuffExpireReason::Absolute);
-					break;
-				}
-			}
-		}
-	}
+	CleanupDepletedAbsorbs(DepletedAbsorbs);
+	//Finally, kill the actor if this was a killing blow.
 	if (HealthEvent.Result.bKillingBlow)
 	{
 		Die(HealthEvent.Info.EventID, EventLogID);
@@ -831,9 +802,43 @@ void UDamageHandler::RecalculateAbsorbValue()
 	CurrentAbsorb = FMath::Clamp(CurrentAbsorb, 0.0f, MaxHealth);
 }
 
-void UDamageHandler::OnRep_CurrentAbsorb(const float PreviousValue)
+void UDamageHandler::ApplyDamageToAbsorbs(float& Damage, TArray<UBuff*>& OutDepletedAbsorbs)
 {
-	OnAbsorbChanged.Broadcast(GetOwner(), PreviousValue, CurrentAbsorb);	
+	for (int i = Absorbs.Num() - 1; i >= 0; i--)
+	{
+		const float AmountToSubtract = FMath::Min(Damage, Absorbs[i].Value);
+		Absorbs[i].Value -= AmountToSubtract;
+		Damage -= AmountToSubtract;
+		if (Absorbs[i].Value == 0.0f)
+		{
+			OutDepletedAbsorbs.Add(Absorbs[i].Source);
+		}
+		if (Damage <= 0.0f)
+		{
+			break;
+		}
+	}
+	RecalculateAbsorbValue();
+}
+
+void UDamageHandler::CleanupDepletedAbsorbs(const TArray<UBuff*>& DepletedAbsorbs)
+{
+	for (UBuff* Absorb : DepletedAbsorbs)
+	{
+		if (IsValid(Absorb) && IsValid(Absorb->GetHandler()))
+		{
+			//Check that the absorb is still in the list and depleted.
+			//Since we might fire delegates before and during this, it's possible an absorb could have refreshed or removed itself.
+			for (int i = Absorbs.Num() - 1; i >= 0; i--)
+			{
+				if (Absorbs[i].Source == Absorb && Absorbs[i].Value == 0.0f)
+				{
+					Absorb->GetHandler()->RemoveBuff(Absorb, EBuffExpireReason::Absolute);
+					break;
+				}
+			}
+		}
+	}
 }
 
 #pragma endregion

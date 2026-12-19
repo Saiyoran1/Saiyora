@@ -264,11 +264,20 @@ private:
 
 	UPROPERTY()
 	TArray<FAbsorb> Absorbs;
-	void RecalculateAbsorbValue();
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentAbsorb)
 	float CurrentAbsorb = 0.0f;
 	UFUNCTION()
-	void OnRep_CurrentAbsorb(const float PreviousValue);
+	void OnRep_CurrentAbsorb(const float PreviousValue) { OnAbsorbChanged.Broadcast(GetOwner(), PreviousValue, CurrentAbsorb); }
+	
+	//Recalculates CurrentAbsorb after changes to the Absorbs list.
+	void RecalculateAbsorbValue();
+	//Applies damage to absorbs in the correct order. Outparam is any absorbs that were fully depleted by this.
+	//The Damage param is depleted as it damages absorbs, so after the function call it will be however much damage is still leftover after all absorbs were depleted.
+	//This does NOT call the delegate or remove the depleted absorbs, since those often need careful ordering consideration.
+	void ApplyDamageToAbsorbs(float& Damage, TArray<UBuff*>& OutDepletedAbsorbs);
+	//Removes all the buffs that are still providing a zeroed absorb from the given list.
+	//This list is generated in ApplyDamageToAbsorbs but is double-checked due to delegates potentially altering the list before and during this step.
+	void CleanupDepletedAbsorbs(const TArray<UBuff*>& DepletedAbsorbs);
 
 #pragma endregion 
 #pragma region DEBUG
