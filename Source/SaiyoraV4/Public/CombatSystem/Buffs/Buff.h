@@ -21,6 +21,9 @@ public:
 	virtual bool IsSupportedForNetworking() const override { return true; }
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual UWorld* GetWorld() const override;
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
 	bool HasAuthority() const;
 
 	UFUNCTION(BlueprintPure, Category = "Buff")
@@ -294,18 +297,6 @@ public:
 	const TArray<UBuffFunction*>& GetAllBuffFunctions() const { return BuffFunctionObjects; }
 
 protected:
-
-	//Adds a buff function. Should only be called in the constructor of UBuff.
-	//Useful for buffs that want to add buff functions in code rather that can then be adjusted via Blueprint.
-	template <typename T>
-	T* AddBuffFunction(const FName FunctionName)
-	{
-		//Make sure this templated function doesn't get called for things that aren't buff functions.
-		static_assert(TIsDerivedFrom<T, UBuffFunction>::Value, "Tried to call AddBuffFunction with a type that wasn't derived from UBuffFunction.");
-		T* BuffFunction = CreateDefaultSubobject<T>(FunctionName);
-		BuffFunctionObjects.Add(BuffFunction);
-		return BuffFunction;
-	}
 	
 	//Blueprint-exposed event for performing logic on each application of this buff
 	UFUNCTION(BlueprintNativeEvent)

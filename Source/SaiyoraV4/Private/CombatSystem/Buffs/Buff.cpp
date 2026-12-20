@@ -20,6 +20,34 @@ UWorld* UBuff::GetWorld() const
     return nullptr;
 }
 
+#if WITH_EDITOR
+void UBuff::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
+{
+    UObject::PostEditChangeProperty(PropertyChangedEvent);
+
+    //Enforce uniqueness among buff functions that require it.
+    if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(UBuff, BuffFunctionObjects))
+    {
+        for (int i = 0; i < BuffFunctionObjects.Num(); i++)
+        {
+            UBuffFunction* BuffFunction = BuffFunctionObjects[i];
+            if (IsValid(BuffFunction) && BuffFunction->IsUnique())
+            {
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    UBuffFunction* CheckAgainst = BuffFunctionObjects[j];
+                    if (IsValid(CheckAgainst) && CheckAgainst->GetClass() == BuffFunction->GetClass())
+                    {
+                        BuffFunctionObjects[i] = nullptr;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+#endif
+
 bool UBuff::HasAuthority() const
 {
     const AActor* OuterActor = GetTypedOuter<AActor>();

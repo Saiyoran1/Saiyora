@@ -28,6 +28,7 @@ public:
 
 	TSubclassOf<UCombatAbility> GetAbilityClass() const { return AbilityClass; }
 	void ApplyProc(UBuff* SourceBuff);
+	void RemoveProc(UBuff* SourceBuff);
 
 protected:
 
@@ -87,6 +88,4 @@ private:
 	float ProcAnimationLength = 0.5f;
 
 	void UpdateProc(const float DeltaTime);
-	UFUNCTION()
-	void RemoveProcFromBuff(const FBuffRemoveEvent& Event);
 };

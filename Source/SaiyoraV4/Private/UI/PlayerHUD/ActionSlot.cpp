@@ -306,13 +306,21 @@ void UActionSlot::ApplyProc(UBuff* SourceBuff)
 {
 	if (IsValid(SourceBuff))
 	{
-		SourceBuff->OnRemoved.AddDynamic(this, &UActionSlot::RemoveProcFromBuff);
 		ProcBuffs.AddUnique(SourceBuff);
 	}
 	if (!bProcActive && ProcBuffs.Num() > 0)
 	{
 		bProcActive = true;
 		ProcStartAlpha = 0.0f;
+	}
+}
+
+void UActionSlot::RemoveProc(UBuff* SourceBuff)
+{
+	ProcBuffs.Remove(SourceBuff);
+	if (bProcActive && ProcBuffs.Num() == 0)
+	{
+		bProcActive = false;
 	}
 }
 
@@ -326,13 +334,4 @@ void UActionSlot::UpdateProc(const float DeltaTime)
 	}
 	ProcStartAlpha += FMath::Clamp(DeltaTime / ProcAnimationLength, 0.0f, 1.0f);
 	ImageInstance->SetScalarParameterValue(FName("ProcAlpha"), ProcStartAlpha);
-}
-
-void UActionSlot::RemoveProcFromBuff(const FBuffRemoveEvent& Event)
-{
-	ProcBuffs.Remove(Event.RemovedBuff);
-	if (bProcActive && ProcBuffs.Num() <= 0)
-	{
-		bProcActive = false;
-	}
 }

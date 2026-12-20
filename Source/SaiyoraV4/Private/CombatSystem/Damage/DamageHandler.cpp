@@ -769,6 +769,25 @@ void UDamageHandler::ClientNotifyOfIncomingHealthEvent_Implementation(const FHea
 #pragma endregion
 #pragma region Absorbs
 
+bool UDamageHandler::IsThereRoomForAbsorb(const UBuff* Source) const
+{
+	if (IsValid(Source))
+	{
+		for (const FAbsorb& Absorb : Absorbs)
+		{
+			if (Absorb.Source == Source)
+			{
+				if (Absorb.Value > 0.0f)
+				{
+					return true;
+				}
+				break;
+			}
+		}
+	}
+	return CurrentAbsorb < MaxHealth;
+}
+
 void UDamageHandler::RemoveAbsorb(const UBuff* Source)
 {
 	const float PreviousAbsorb = CurrentAbsorb;

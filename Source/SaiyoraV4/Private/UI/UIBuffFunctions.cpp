@@ -14,5 +14,14 @@ void UAbilityProcFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	LocalPlayerHUD->AddAbilityProc(GetOwningBuff(), AbilityClass);
+	LocalPlayerHUD->AddAbilityProcs(GetOwningBuff(), AbilityClasses);
+}
+
+void UAbilityProcFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
+{
+	if (!IsValid(LocalPlayerHUD))
+	{
+		return;
+	}
+	LocalPlayerHUD->RemoveAbilityProcs(GetOwningBuff(), AbilityClasses);
 }

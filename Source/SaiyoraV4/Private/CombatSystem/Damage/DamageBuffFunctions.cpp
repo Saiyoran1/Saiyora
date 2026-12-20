@@ -406,7 +406,7 @@ bool UAbsorbFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEv
 {
 	//Fail if the target cannot take any absorb.
 	const UDamageHandler* TargetDamageHandler = ISaiyoraCombatInterface::Execute_GetDamageHandler(ApplyEvent.AppliedTo);
-	if (!IsValid(TargetDamageHandler) || TargetDamageHandler->GetCurrentAbsorb() >= TargetDamageHandler->GetMaxHealth()
+	if (!IsValid(TargetDamageHandler) || !TargetDamageHandler->IsThereRoomForAbsorb(ApplyEvent.AffectedBuff)
 		|| !TargetDamageHandler->CanEverReceiveHealing())
 	{
 		return true;

@@ -1,7 +1,6 @@
 ﻿#pragma once
 #include "CoreMinimal.h"
 #include "BuffFunctionality.h"
-#include "Object.h"
 #include "UIBuffFunctions.generated.h"
 
 class UPlayerHUD;
@@ -14,13 +13,14 @@ class SAIYORAV4_API UAbilityProcFunction : public UBuffFunction
 
 public:
 	
-	//TODO: Should probably add an OnRemove instead of making the ActionSlot bind to the delegate?
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
+	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
-
+	
 	UPROPERTY(EditAnywhere)
-	TSubclassOf<UCombatAbility> AbilityClass;
+	TSet<TSubclassOf<UCombatAbility>> AbilityClasses;
 	
 	UPROPERTY()
 	UPlayerHUD* LocalPlayerHUD = nullptr;

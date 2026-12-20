@@ -88,3 +88,14 @@ void UActionBar::AddAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbil
 		}
 	}
 }
+
+void UActionBar::RemoveAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass)
+{
+	for (UActionSlot* ActionSlot : ActionSlots)
+	{
+		if (ActionSlot->GetAbilityClass() == AbilityClass)
+		{
+			ActionSlot->RemoveProc(SourceBuff);
+		}
+	}
+}

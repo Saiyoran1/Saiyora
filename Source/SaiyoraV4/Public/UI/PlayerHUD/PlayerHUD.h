@@ -30,8 +30,9 @@ public:
 	void ToggleExtraInfo(const bool bShowExtraInfo);
 	bool IsExtraInfoToggled() const { return bDisplayingExtraInfo; }
 	FInfoToggleNotification OnExtraInfoToggled;
-
-	void AddAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass);
+	
+	void AddAbilityProcs(UBuff* SourceBuff, const TSet<TSubclassOf<UCombatAbility>>& AbilityClasses);
+	void RemoveAbilityProcs(UBuff* SourceBuff, const TSet<TSubclassOf<UCombatAbility>>& AbilityClasses);
 
 private:
 

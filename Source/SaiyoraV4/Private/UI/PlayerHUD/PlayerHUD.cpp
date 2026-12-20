@@ -70,32 +70,76 @@ void UPlayerHUD::ToggleExtraInfo(const bool bShowExtraInfo)
 	}
 }
 
-void UPlayerHUD::AddAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass)
+void UPlayerHUD::AddAbilityProcs(UBuff* SourceBuff, const TSet<TSubclassOf<UCombatAbility>>& AbilityClasses)
 {
-	if (!IsValid(SourceBuff) || !IsValid(AbilityClass))
+	if (!IsValid(SourceBuff))
 	{
 		return;
 	}
-	const UCombatAbility* DefaultAbility = AbilityClass->GetDefaultObject<UCombatAbility>();
-	if (!IsValid(DefaultAbility))
+	for (const TSubclassOf<UCombatAbility> AbilityClass : AbilityClasses)
+	{
+		if (!IsValid(AbilityClass))
+		{
+			continue;
+		}
+		const UCombatAbility* DefaultAbility = AbilityClass->GetDefaultObject<UCombatAbility>();
+		if (!IsValid(DefaultAbility))
+		{
+			continue;
+		}
+		switch (DefaultAbility->GetAbilityPlane())
+		{
+		case ESaiyoraPlane::Ancient :
+			if (IsValid(AncientBar))
+			{
+				AncientBar->AddAbilityProc(SourceBuff, AbilityClass);
+			}
+			break;
+		case ESaiyoraPlane::Modern :
+			if (IsValid(ModernBar))
+			{
+				ModernBar->AddAbilityProc(SourceBuff, AbilityClass);
+			}
+			break;
+		default :
+			break;
+		}
+	}
+}
+
+void UPlayerHUD::RemoveAbilityProcs(UBuff* SourceBuff, const TSet<TSubclassOf<UCombatAbility>>& AbilityClasses)
+{
+	if (!IsValid(SourceBuff))
 	{
 		return;
 	}
-	switch (DefaultAbility->GetAbilityPlane())
+	for (const TSubclassOf<UCombatAbility> AbilityClass : AbilityClasses)
 	{
-	case ESaiyoraPlane::Ancient :
-		if (IsValid(AncientBar))
+		if (!IsValid(AbilityClass))
 		{
-			AncientBar->AddAbilityProc(SourceBuff, AbilityClass);
+			continue;
 		}
-		break;
-	case ESaiyoraPlane::Modern :
-		if (IsValid(ModernBar))
+		const UCombatAbility* DefaultAbility = AbilityClass->GetDefaultObject<UCombatAbility>();
+		if (!IsValid(DefaultAbility))
 		{
-			ModernBar->AddAbilityProc(SourceBuff, AbilityClass);
+			continue;
 		}
-		break;
-	default :
-		return;
+		switch (DefaultAbility->GetAbilityPlane())
+		{
+		case ESaiyoraPlane::Ancient :
+			if (IsValid(AncientBar))
+			{
+				AncientBar->RemoveAbilityProc(SourceBuff, AbilityClass);
+			}
+			break;
+		case ESaiyoraPlane::Modern :
+			if (IsValid(ModernBar))
+			{
+				ModernBar->RemoveAbilityProc(SourceBuff, AbilityClass);
+			}
+			break;
+		default :
+			break;
+		}
 	}
 }

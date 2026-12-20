@@ -22,6 +22,7 @@ public:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	void AddAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass);
+	void RemoveAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass);
 
 private:
 

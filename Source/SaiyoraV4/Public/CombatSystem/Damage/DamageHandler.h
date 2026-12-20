@@ -254,6 +254,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetCurrentAbsorb() const { return CurrentAbsorb; }
+	//Checks against the absorb cap. Should always return true if an absorb from this source is already applied.
+	//Used to determine whether the absorb's buff can be applied at all.
+	bool IsThereRoomForAbsorb(const UBuff* Source) const;
 	
 	void RemoveAbsorb(const UBuff* Source);
 
