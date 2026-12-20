@@ -16,7 +16,7 @@ void UCrowdControlFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	TargetHandler->AddCrowdControl(GetOwningBuff(), CrowdControl);
+	TargetHandler->AddCrowdControl(GetOwningBuff(), CrowdControls);
 }
 
 void UCrowdControlFunction::OnChange(const FBuffApplyEvent& ApplyEvent)
@@ -52,7 +52,7 @@ void UCrowdControlFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
 bool UCrowdControlFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const
 {
 	const UCrowdControlHandler* CcHandler = ISaiyoraCombatInterface::Execute_GetCrowdControlHandler(ApplyEvent.AppliedTo);
-	if (!IsValid(CcHandler) || CcHandler->IsImmuneToCc(CrowdControl))
+	if (!IsValid(CcHandler) || !CcHandler->CanAnyCcApply(CrowdControls))
 	{
 		OutFailReason = EBuffApplyFailReason::ImmuneToCc;
 		return true;

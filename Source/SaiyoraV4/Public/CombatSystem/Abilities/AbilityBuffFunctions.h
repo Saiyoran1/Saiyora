@@ -46,6 +46,23 @@ enum class ESimpleAbilityModType : uint8
 	ChargesPerCooldown,
 };
 
+USTRUCT()
+struct FSimpleAbilityModifier
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<UCombatAbility> AbilityClass;
+	UPROPERTY(EditAnywhere)
+	ESimpleAbilityModType ModType = ESimpleAbilityModType::None;
+	UPROPERTY(EditAnywhere)
+	FCombatModifier Modifier;
+
+	UPROPERTY()
+	UCombatAbility* Ability = nullptr;
+	FCombatModifierHandle Handle = FCombatModifierHandle::Invalid;
+};
+
 UCLASS()
 class USimpleAbilityModifierFunction : public UBuffFunction
 {
@@ -56,19 +73,31 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnChange(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 
 	UPROPERTY(EditAnywhere)
+	TArray<FSimpleAbilityModifier> Modifiers;
+};
+
+USTRUCT()
+struct FAbilityCostModifier
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, meta = (InlineEditConditionToggle))
+	bool bSpecificAbility = false;
+	UPROPERTY(EditAnywhere, meta = (EditCondition = "bSpecificAbility"))
 	TSubclassOf<UCombatAbility> AbilityClass;
 	UPROPERTY(EditAnywhere)
-	FCombatModifier Modifier;
+	TSubclassOf<UResource> ResourceClass;
 	UPROPERTY(EditAnywhere)
-	ESimpleAbilityModType ModType = ESimpleAbilityModType::None;
-	
-	FCombatModifierHandle Handle = FCombatModifierHandle::Invalid;
+	FCombatModifier Modifier;
+
 	UPROPERTY()
-	UCombatAbility* TargetAbility = nullptr;
+	UCombatAbility* Ability = nullptr;
+	FCombatModifierHandle Handle = FCombatModifierHandle::Invalid;
 };
 
 UCLASS()
@@ -81,23 +110,15 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnChange(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 
 	UPROPERTY(EditAnywhere)
-	TSubclassOf<UResource> ResourceClass;
-	UPROPERTY(EditAnywhere)
-	FCombatModifier Modifier;
-	UPROPERTY(EditAnywhere, meta = (InlineEditConditionToggle))
-	bool bSpecificAbility = false;
-	UPROPERTY(EditAnywhere, meta = (EditCondition = "bSpecificAbility"))
-	TSubclassOf<UCombatAbility> AbilityClass;
+	TArray<FAbilityCostModifier> Modifiers;
 	
 	UPROPERTY()
 	UAbilityComponent* TargetHandler = nullptr;
-	UPROPERTY()
-	UCombatAbility* TargetAbility = nullptr;
-	FCombatModifierHandle Handle = FCombatModifierHandle::Invalid;
 };
 
 UCLASS()
@@ -109,6 +130,7 @@ public:
 	
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 	
@@ -128,6 +150,7 @@ public:
 	
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 

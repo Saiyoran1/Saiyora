@@ -15,6 +15,7 @@ public:
 	
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 	

@@ -32,6 +32,9 @@ public:
 	//Useful for things like "don't apply a DoT to a target that can't take damage."
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const { return false; }
 
+	//Whether a given buff function subclass is unique. This means there cannot be more than 1 instance of that class on a buff.
+	virtual bool IsUnique() const { return false; }
+
 protected:
 
 	//Sets a buff function to automatically show the DelegateFunctionName property in editor,

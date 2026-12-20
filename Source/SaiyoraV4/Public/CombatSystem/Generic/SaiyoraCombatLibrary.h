@@ -46,6 +46,19 @@ public:
 	{
 		return 1 << static_cast<uint8>(Enum);
 	}
+	template <typename T>
+	FORCEINLINE static TArray<T> BitmaskAsEnums(const int32 Bitmask)
+	{
+		TArray<T> Enums;
+		for (const T Enum : TEnumRange<T>())
+		{
+			if ((Bitmask & EnumValueToBit(Enum)) != 0)
+			{
+				Enums.Add(Enum);
+			}
+		}
+		return Enums;
+	}
 	//Helper to get an untranslated string from an enum value.
 	template <typename T>
 	FORCEINLINE static FString EnumValueToString(const T Enum)
@@ -227,6 +240,22 @@ public:
 		}
 		return false;
 	}
+	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
+	static bool GetVectorParams(const TArray<FInstancedStruct>& Params, const FGameplayTag Tag, TArray<FVector>& ParamValues)
+	{
+		ParamValues.Empty();
+		bool bFound = false;
+		for (const FInstancedStruct& Param : Params)
+		{
+			const FCombatParameterVector* VectorParam = Param.GetPtr<FCombatParameterVector>();
+			if (VectorParam && VectorParam->ParamTag.MatchesTagExact(Tag))
+			{
+				ParamValues.Add(VectorParam->VectorParam);
+				bFound = true;
+			}
+		}
+		return bFound;
+	}
 
 	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
 	static FInstancedStruct MakeInstancedRotatorParam(const FGameplayTag Tag, const FRotator& Value) { return FInstancedStruct::Make(FCombatParameterRotator(Tag, Value)); }
@@ -255,6 +284,22 @@ public:
 			}
 		}
 		return false;
+	}
+	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
+	static bool GetRotatorParams(const TArray<FInstancedStruct>& Params, const FGameplayTag Tag, TArray<FRotator>& ParamValues)
+	{
+		ParamValues.Empty();
+		bool bFound = false;
+		for (const FInstancedStruct& Param : Params)
+		{
+			const FCombatParameterRotator* RotatorParam = Param.GetPtr<FCombatParameterRotator>();
+			if (RotatorParam && RotatorParam->ParamTag.MatchesTagExact(Tag))
+			{
+				ParamValues.Add(RotatorParam->RotatorParam);
+				bFound = true;
+			}
+		}
+		return bFound;
 	}
 
 	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
@@ -285,6 +330,22 @@ public:
 		}
 		return false;
 	}
+	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
+	static bool GetObjectParams(const TArray<FInstancedStruct>& Params, const FGameplayTag Tag, TArray<UObject*>& ParamValues)
+	{
+		ParamValues.Empty();
+		bool bFound = false;
+		for (const FInstancedStruct& Param : Params)
+		{
+			const FCombatParameterObject* ObjectParam = Param.GetPtr<FCombatParameterObject>();
+			if (ObjectParam && ObjectParam->ParamTag.MatchesTagExact(Tag))
+			{
+				ParamValues.Add(ObjectParam->ObjectParam);
+				bFound = true;
+			}
+		}
+		return bFound;
+	}
 
 	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
 	static FInstancedStruct MakeInstancedClassParam(const FGameplayTag Tag, const TSubclassOf<UObject> Value) { return FInstancedStruct::Make(FCombatParameterClass(Tag, Value)); }
@@ -313,6 +374,22 @@ public:
 			}
 		}
 		return false;
+	}
+	UFUNCTION(BlueprintPure, Category = "Combat", meta = (GameplayTagFilter = "Param"))
+	static bool GetClassParams(const TArray<FInstancedStruct>& Params, const FGameplayTag Tag, TArray<TSubclassOf<UObject>>& ParamValues)
+	{
+		ParamValues.Empty();
+		bool bFound = false;
+		for (const FInstancedStruct& Param : Params)
+		{
+			const FCombatParameterClass* ClassParam = Param.GetPtr<FCombatParameterClass>();
+			if (ClassParam && ClassParam->ParamTag.MatchesTagExact(Tag))
+			{
+				ParamValues.Add(ClassParam->ClassParam);
+				bFound = true;
+			}
+		}
+		return bFound;
 	}
 
 	UFUNCTION(BlueprintPure, Category = "Combat")

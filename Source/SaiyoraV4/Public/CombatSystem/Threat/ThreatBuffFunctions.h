@@ -61,6 +61,7 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 
@@ -78,6 +79,7 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 
@@ -98,14 +100,15 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
-
-	AActor* TryGetBlindTarget(const FBuffApplyEvent& ApplyEvent) const;
+	
+	bool TryGetBlindTargets(const FBuffApplyEvent& ApplyEvent, TArray<AActor*>& OutTargets) const;
 	UPROPERTY()
 	UThreatHandler* TargetHandler;
 	UPROPERTY()
-	AActor* BlindTarget;
+	TArray<AActor*> BlindTargets;
 };
 
 UCLASS()
@@ -118,6 +121,7 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 

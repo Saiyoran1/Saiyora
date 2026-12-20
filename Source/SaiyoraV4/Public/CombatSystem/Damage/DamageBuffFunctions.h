@@ -22,8 +22,8 @@ public:
 
 private:
 
-	UPROPERTY(EditAnywhere)
-	EHealthEventType EventType = EHealthEventType::None;
+	UPROPERTY(EditAnywhere, meta = (ValidEnumValues = "Damage, Healing"))
+	EHealthEventType EventType = EHealthEventType::Damage;
 	UPROPERTY(EditAnywhere)
 	float BaseValue = 0.0f;
 	UPROPERTY(EditAnywhere)
@@ -149,6 +149,7 @@ public:
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 	void OnResDecisionMade(const bool bAccepted);
 
@@ -157,7 +158,7 @@ private:
 	FVector ResLocation;
 	UPROPERTY(EditAnywhere, meta = (InlineEditConditionToggle))
 	bool bOverrideHealth = false;
-	UPROPERTY(EditAnywhere, meta = (EditCondition = "bOverrideHealth"))
+	UPROPERTY(EditAnywhere, meta = (EditCondition = "bOverrideHealth", ClampMin = "0", ClampMax = "1"))
 	float HealthPercentageOverride = 1.0f;
 	
 	UPROPERTY(Transient)
@@ -181,6 +182,7 @@ public:
 	virtual void OnChange(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 	

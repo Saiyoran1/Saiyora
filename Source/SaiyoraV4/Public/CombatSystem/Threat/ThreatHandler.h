@@ -139,8 +139,8 @@ public:
 	void RemoveFixate(const AActor* Target, UBuff* Source);
 	static bool CanFixate(const AActor* Fixating, const AActor* FixatedOn);
 	
-	void AddBlind(const AActor* Target, UBuff* Source);
-	void RemoveBlind(const AActor* Target, UBuff* Source);
+	void AddBlinds(const TArray<AActor*>& Targets, UBuff* Source);
+	void RemoveBlinds(const TArray<AActor*>& Targets, UBuff* Source);
 	static bool CanBlind(const AActor* Blinded, const AActor* BlindTo);
 	
 	void AddFade(UBuff* Source);

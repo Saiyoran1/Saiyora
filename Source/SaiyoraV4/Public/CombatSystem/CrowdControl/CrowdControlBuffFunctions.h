@@ -17,14 +17,13 @@ public:
 	virtual void OnChange(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
 	virtual bool CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const override;
-
-	ECrowdControl GetCrowdControlType() const { return CrowdControl; }
+	virtual bool IsUnique() const override { return true; }
 
 private:
 
-	//The type of crowd control to apply.
-	UPROPERTY(EditAnywhere)
-	ECrowdControl CrowdControl;
+	//The types of crowd control to apply.
+	UPROPERTY(EditAnywhere, meta = (Bitmask, BitmaskEnum = "/Script/SaiyoraV4.ECrowdControl"))
+	int32 CrowdControls = 0;
 
 	UPROPERTY()
 	UCrowdControlHandler* TargetHandler;
@@ -39,6 +38,7 @@ public:
 	
 	virtual void OnApply(const FBuffApplyEvent& ApplyEvent) override;
 	virtual void OnRemove(const FBuffRemoveEvent& RemoveEvent) override;
+	virtual bool IsUnique() const override { return true; }
 
 private:
 

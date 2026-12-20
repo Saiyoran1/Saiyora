@@ -682,46 +682,60 @@ bool UThreatHandler::CanFixate(const AActor* Fixating, const AActor* FixatedOn)
 #pragma endregion
 #pragma region Blind
 
-void UThreatHandler::AddBlind(const AActor* Target, UBuff* Source)
+void UThreatHandler::AddBlinds(const TArray<AActor*>& Targets, UBuff* Source)
 {
-	if (GetOwnerRole() != ROLE_Authority || !IsValid(Source) || !IsValid(Target) || Source->GetAppliedTo() != GetOwner())
+	if (GetOwnerRole() != ROLE_Authority || !IsValid(Source) || Source->GetAppliedTo() != GetOwner())
 	{
 		return;
 	}
-	if (!CanBlind(GetOwner(), Target))
+	for (const AActor* Target : Targets)
 	{
-		return;
+		if (!IsValid(Target))
+		{
+			continue;
+		}
+		if (!CanBlind(GetOwner(), Target))
+		{
+			continue;
+		}
+		UThreatHandler* GeneratorThreat = ISaiyoraCombatInterface::Execute_GetThreatHandler(Target);
+		bool bAdded = false;
+		const int32 TargetIndex = FindOrAddToThreatTable(GeneratorThreat, bAdded);
+		if (TargetIndex == -1)
+		{
+			continue;
+		}
+		if (ThreatTable[TargetIndex].Blinds.Contains(Source))
+		{
+			continue;
+		}
+		ThreatTable[TargetIndex].Blinds.Add(Source);
+		SortModifiedThreatTarget(TargetIndex);
 	}
-	UThreatHandler* GeneratorThreat = ISaiyoraCombatInterface::Execute_GetThreatHandler(Target);
-	bool bAdded = false;
-	const int32 TargetIndex = FindOrAddToThreatTable(GeneratorThreat, bAdded);
-	if (TargetIndex == -1)
-	{
-		return;
-	}
-	if (ThreatTable[TargetIndex].Blinds.Contains(Source))
-	{
-		return;
-	}
-	ThreatTable[TargetIndex].Blinds.Add(Source);
-	SortModifiedThreatTarget(TargetIndex);
 }
 
-void UThreatHandler::RemoveBlind(const AActor* Target, UBuff* Source)
+void UThreatHandler::RemoveBlinds(const TArray<AActor*>& Targets, UBuff* Source)
 {
-	if (GetOwnerRole() != ROLE_Authority || !IsValid(Target) || !IsValid(Source))
+	if (GetOwnerRole() != ROLE_Authority || !IsValid(Source))
 	{
 		return;
 	}
-	const int32 TargetIndex = FindInThreatTable(Target);
-	if (TargetIndex == -1)
+	for (const AActor* Target : Targets)
 	{
-		return;
-	}
-	const int32 Removed = ThreatTable[TargetIndex].Blinds.Remove(Source);
-	if (Removed > 0)
-	{
-		SortModifiedThreatTarget(TargetIndex);
+		if (!IsValid(Target))
+		{
+			continue;
+		}
+		const int32 TargetIndex = FindInThreatTable(Target);
+		if (TargetIndex == -1)
+		{
+			continue;
+		}
+		const int32 Removed = ThreatTable[TargetIndex].Blinds.Remove(Source);
+		if (Removed > 0)
+		{
+			SortModifiedThreatTarget(TargetIndex);
+		}
 	}
 }
 

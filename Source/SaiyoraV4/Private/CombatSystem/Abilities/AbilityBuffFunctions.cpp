@@ -67,28 +67,32 @@ void USimpleAbilityModifierFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 		return;
 	}
 	const UAbilityComponent* AbilityHandler = ISaiyoraCombatInterface::Execute_GetAbilityComponent(GetOwningBuff()->GetAppliedTo());
-	if (IsValid(AbilityHandler))
-	{
-		TargetAbility = AbilityHandler->FindActiveAbility(AbilityClass);
-	}
-	if (!IsValid(TargetAbility))
+	if (!IsValid(AbilityHandler))
 	{
 		return;
 	}
-	Modifier.BuffSource = GetOwningBuff();
-	switch (ModType)
+	for (FSimpleAbilityModifier& Modifier : Modifiers)
 	{
+		Modifier.Ability = AbilityHandler->FindActiveAbility(Modifier.AbilityClass);
+		if (!IsValid(Modifier.Ability))
+		{
+			continue;
+		}
+		Modifier.Modifier.BuffSource = GetOwningBuff();
+		switch (Modifier.ModType)
+		{
 		case ESimpleAbilityModType::ChargeCost :
-			Handle = TargetAbility->AddChargeCostModifier(Modifier);
+			Modifier.Handle = Modifier.Ability->AddChargeCostModifier(Modifier.Modifier);
 			break;
 		case ESimpleAbilityModType::MaxCharges :
-			Handle = TargetAbility->AddMaxChargeModifier(Modifier);
+			Modifier.Handle = Modifier.Ability->AddMaxChargeModifier(Modifier.Modifier);
 			break;
 		case ESimpleAbilityModType::ChargesPerCooldown :
-			Handle = TargetAbility->AddChargesPerCooldownModifier(Modifier);
+			Modifier.Handle = Modifier.Ability->AddChargesPerCooldownModifier(Modifier.Modifier);
 			break;
 		default :
 			break;
+		}
 	}
 }
 
@@ -98,22 +102,30 @@ void USimpleAbilityModifierFunction::OnChange(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	if (!IsValid(TargetAbility))
+	if (ApplyEvent.PreviousStacks == ApplyEvent.NewStacks)
 	{
 		return;
 	}
-	if (Modifier.bStackable && ApplyEvent.PreviousStacks != ApplyEvent.NewStacks)
+	for (const FSimpleAbilityModifier& Modifier : Modifiers)
 	{
-		switch (ModType)
+		if (!IsValid(Modifier.Ability))
+		{
+			continue;
+		}
+		if (!Modifier.Modifier.bStackable)
+		{
+			continue;
+		}
+		switch (Modifier.ModType)
 		{
 		case ESimpleAbilityModType::ChargeCost :
-			TargetAbility->UpdateChargeCostModifier(Handle, Modifier);
+			Modifier.Ability->UpdateChargeCostModifier(Modifier.Handle, Modifier.Modifier);
 			break;
 		case ESimpleAbilityModType::MaxCharges :
-			TargetAbility->UpdateMaxChargeModifier(Handle, Modifier);
+			Modifier.Ability->UpdateMaxChargeModifier(Modifier.Handle, Modifier.Modifier);
 			break;
 		case ESimpleAbilityModType::ChargesPerCooldown :
-			TargetAbility->UpdateChargesPerCooldownModifier(Handle, Modifier);
+			Modifier.Ability->UpdateChargesPerCooldownModifier(Modifier.Handle, Modifier.Modifier);
 			break;
 		default :
 			break;
@@ -127,23 +139,26 @@ void USimpleAbilityModifierFunction::OnRemove(const FBuffRemoveEvent& RemoveEven
 	{
 		return;
 	}
-	if (!IsValid(TargetAbility))
+	for (const FSimpleAbilityModifier& Modifier : Modifiers)
 	{
-		return;
-	}
-	switch (ModType)
-	{
+		if (!IsValid(Modifier.Ability))
+		{
+			continue;
+		}
+		switch (Modifier.ModType)
+		{
 		case ESimpleAbilityModType::ChargeCost :
-			TargetAbility->RemoveChargeCostModifier(Handle);
+			Modifier.Ability->RemoveChargeCostModifier(Modifier.Handle);
 			break;
 		case ESimpleAbilityModType::MaxCharges :
-			TargetAbility->RemoveMaxChargeModifier(Handle);
+			Modifier.Ability->RemoveMaxChargeModifier(Modifier.Handle);
 			break;
 		case ESimpleAbilityModType::ChargesPerCooldown :
-			TargetAbility->RemoveChargesPerCooldownModifier(Handle);
+			Modifier.Ability->RemoveChargesPerCooldownModifier(Modifier.Handle);
 			break;
 		default :
 			break;
+		}
 	}
 }
 
@@ -161,18 +176,26 @@ void UAbilityCostModifierFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	Modifier.BuffSource = GetOwningBuff();
-	if (bSpecificAbility && IsValid(AbilityClass))
+	for (FAbilityCostModifier& Modifier : Modifiers)
 	{
-		TargetAbility = TargetHandler->FindActiveAbility(AbilityClass);
-		if (IsValid(TargetAbility))
+		Modifier.Modifier.BuffSource = GetOwningBuff();
+		if (Modifier.bSpecificAbility)
 		{
-			Handle = TargetAbility->AddResourceCostModifier(ResourceClass, Modifier);
+			if (!IsValid(Modifier.AbilityClass))
+			{
+				continue;
+			}
+			Modifier.Ability = TargetHandler->FindActiveAbility(Modifier.AbilityClass);
+			if (!IsValid(Modifier.Ability))
+			{
+				continue;
+			}
+			Modifier.Handle = Modifier.Ability->AddResourceCostModifier(Modifier.ResourceClass, Modifier.Modifier);
 		}
-	}
-	else
-	{
-		Handle = TargetHandler->AddGenericResourceCostModifier(ResourceClass, Modifier);
+		else
+		{
+			Modifier.Handle = TargetHandler->AddGenericResourceCostModifier(Modifier.ResourceClass, Modifier.Modifier);
+		}
 	}
 }
 
@@ -186,18 +209,27 @@ void UAbilityCostModifierFunction::OnChange(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	if (Modifier.bStackable && ApplyEvent.PreviousStacks != ApplyEvent.NewStacks)
+	if (ApplyEvent.PreviousStacks == ApplyEvent.NewStacks)
 	{
-		if (bSpecificAbility && IsValid(AbilityClass))
+		return;
+	}
+	for (const FAbilityCostModifier& Modifier : Modifiers)
+	{
+		if (!Modifier.Modifier.bStackable)
 		{
-			if (IsValid(TargetAbility))
+			continue;
+		}
+		if (Modifier.bSpecificAbility)
+		{
+			if (!IsValid(Modifier.Ability))
 			{
-				TargetAbility->UpdateResourceCostModifier(ResourceClass, Handle, Modifier);
+				continue;
 			}
+			Modifier.Ability->UpdateResourceCostModifier(Modifier.ResourceClass, Modifier.Handle, Modifier.Modifier);
 		}
 		else
 		{
-			TargetHandler->UpdateGenericResourceCostModifier(ResourceClass, Handle, Modifier);
+			TargetHandler->UpdateGenericResourceCostModifier(Modifier.ResourceClass, Modifier.Handle, Modifier.Modifier);
 		}
 	}
 }
@@ -212,16 +244,20 @@ void UAbilityCostModifierFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
 	{
 		return;
 	}
-	if (bSpecificAbility && IsValid(AbilityClass))
+	for (const FAbilityCostModifier& Modifier : Modifiers)
 	{
-		if (IsValid(TargetAbility))
+		if (Modifier.bSpecificAbility)
 		{
-			TargetAbility->RemoveResourceCostModifier(ResourceClass, Handle);
+			if (!IsValid(Modifier.Ability))
+			{
+				continue;
+			}
+			Modifier.Ability->RemoveResourceCostModifier(Modifier.ResourceClass, Modifier.Handle);
 		}
-	}
-	else
-	{
-		TargetHandler->RemoveGenericResourceCostModifier(ResourceClass, Handle);
+		else
+		{
+			TargetHandler->RemoveGenericResourceCostModifier(Modifier.ResourceClass, Modifier.Handle);
+		}
 	}
 }
 

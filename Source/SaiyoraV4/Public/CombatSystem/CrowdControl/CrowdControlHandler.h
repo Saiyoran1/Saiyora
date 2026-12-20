@@ -35,9 +35,9 @@ private:
 
 public:
 
-	//Called by buff functions to apply a crowd control.
-	void AddCrowdControl(UBuff* Source, const ECrowdControl CcType);
-	//Called by buff functions to update the duration of a crowd control.
+	//Called by buff functions to apply crowd control.
+	void AddCrowdControl(UBuff* Source, const int32 CcBitmask);
+	//Called by buff functions to update the duration of crowd control.
 	//This really just serves to potentially update which buff providing a given CC type will last the longest, for display.
 	void RefreshCrowdControl(UBuff* Source);
 	//Called on buff removal to remove any CCs provided by a buff.
@@ -84,6 +84,8 @@ public:
 	void RemoveImmunities(UBuff* Source);
 	//Checks whether we are currently immune to a given CC type, either via default immunity or a buff.
 	bool IsImmuneToCc(const ECrowdControl CcType) const;
+	//Checks whether any CC in the provided bitmask can be applied. Returns false if all CC types provided are immuned.
+	bool CanAnyCcApply(const int32 CcBitmask) const;
 
 private:
 

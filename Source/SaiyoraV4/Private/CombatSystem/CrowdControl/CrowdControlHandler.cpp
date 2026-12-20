@@ -67,25 +67,32 @@ void UCrowdControlHandler::GetLifetimeReplicatedProps(::TArray<FLifetimeProperty
 #pragma endregion
 #pragma region Status
 
-void UCrowdControlHandler::AddCrowdControl(UBuff* Source, const ECrowdControl CcType)
+void UCrowdControlHandler::AddCrowdControl(UBuff* Source, const int32 CcBitmask)
 {
-	if (!GetOwner()->HasAuthority())
+	if (!GetOwner()->HasAuthority() || !IsValid(Source))
 	{
 		return;
 	}
-	if (FCrowdControlStatus* Status = GetCcStruct(CcType))
+	for (const ECrowdControl CrowdControl : USaiyoraCombatLibrary::BitmaskAsEnums<ECrowdControl>(CcBitmask))
 	{
-		if (Status->AddNewBuff(Source))
+		if (!Source->IsUndispellable() && IsImmuneToCc(CrowdControl))
 		{
-			OnCrowdControlChanged.Broadcast(*Status);
-			CurrentCrowdControls.MarkItemDirty(*Status);
+			continue;
+		}
+		if (FCrowdControlStatus* Status = GetCcStruct(CrowdControl))
+		{
+			if (Status->AddNewBuff(Source))
+			{
+				OnCrowdControlChanged.Broadcast(*Status);
+				CurrentCrowdControls.MarkItemDirty(*Status);
+			}
 		}
 	}
 }
 
 void UCrowdControlHandler::RefreshCrowdControl(UBuff* Source)
 {
-	if (!GetOwner()->HasAuthority())
+	if (!GetOwner()->HasAuthority() || !IsValid(Source))
 	{
 		return;
 	}
@@ -101,7 +108,7 @@ void UCrowdControlHandler::RefreshCrowdControl(UBuff* Source)
 
 void UCrowdControlHandler::RemoveCrowdControl(UBuff* Source)
 {
-	if (!GetOwner()->HasAuthority())
+	if (!GetOwner()->HasAuthority() || !IsValid(Source))
 	{
 		return;
 	}
@@ -123,11 +130,9 @@ bool UCrowdControlHandler::IsCrowdControlActive(const ECrowdControl CcType) cons
 
 bool UCrowdControlHandler::IsAnyCrowdControlActive(const int32 CcBitmask) const
 {
-	for (const ECrowdControl Cc : TEnumRange<ECrowdControl>())
+	for (const ECrowdControl Cc : USaiyoraCombatLibrary::BitmaskAsEnums<ECrowdControl>(CcBitmask))
 	{
-		//Check the bit corresponding to this CC in the provided bitmask.
-		if ((CcBitmask & USaiyoraCombatLibrary::EnumValueToBit(Cc)) != 0
-			&& IsCrowdControlActive(Cc))
+		if (IsCrowdControlActive(Cc))
 		{
 			return true;
 		}
@@ -188,12 +193,8 @@ void UCrowdControlHandler::AddImmunities(UBuff* Source, const int32 ImmunityBitm
 		return;
 	}
 	TArray<ECrowdControl> BecameImmune;
-	for (const ECrowdControl Immunity : TEnumRange<ECrowdControl>())
+	for (const ECrowdControl Immunity : USaiyoraCombatLibrary::BitmaskAsEnums<ECrowdControl>(ImmunityBitmask))
 	{
-		if ((ImmunityBitmask & USaiyoraCombatLibrary::EnumValueToBit(Immunity)) == 0)
-		{
-			continue;
-		}
 		if (FCrowdControlStatus* Status = GetCcStruct(Immunity))
 		{
 			const bool bNoImmunity = Status->Immunities.Num() == 0 && !Status->bDefaultImmuned;
@@ -234,6 +235,23 @@ bool UCrowdControlHandler::IsImmuneToCc(const ECrowdControl CcType) const
 {
 	const FCrowdControlStatus* Status = GetCcStructConst(CcType);
 	return Status != nullptr && (Status->bDefaultImmuned || Status->Immunities.Num() > 0);
+}
+
+bool UCrowdControlHandler::CanAnyCcApply(const int32 CcBitmask) const
+{
+	bool bCanApply = false;
+	for (const ECrowdControl CrowdControl : USaiyoraCombatLibrary::BitmaskAsEnums<ECrowdControl>(CcBitmask))
+	{
+		if (const FCrowdControlStatus* Status = GetCcStructConst(CrowdControl))
+		{
+			if (!Status->bDefaultImmuned && Status->Immunities.Num() == 0)
+			{
+				bCanApply = true;
+				break;
+			}
+		}
+	}
+	return bCanApply;
 }
 
 void UCrowdControlHandler::DispelCcsOfType(const ECrowdControl CcType)

@@ -253,10 +253,9 @@ void UBlindFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	BlindTarget = TryGetBlindTarget(ApplyEvent);
-	if (IsValid(BlindTarget))
+	if (TryGetBlindTargets(ApplyEvent, BlindTargets))
 	{
-		TargetHandler->AddBlind(BlindTarget, GetOwningBuff());
+		TargetHandler->AddBlinds(BlindTargets, GetOwningBuff());
 	}
 }
 
@@ -270,7 +269,7 @@ void UBlindFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
 	{
 		return;
 	}
-	TargetHandler->RemoveBlind(BlindTarget, GetOwningBuff());
+	TargetHandler->RemoveBlinds(BlindTargets, GetOwningBuff());
 }
 
 bool UBlindFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEvent, EBuffApplyFailReason& OutFailReason) const
@@ -281,15 +280,15 @@ bool UBlindFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEve
 		OutFailReason = EBuffApplyFailReason::InvalidThreatEvent;
 		return true;
 	}
-	//Don't do the check for a valid target if this is a stack/refresh.
+	//Don't do the check for valid targets if this is a stack/refresh.
 	//We don't want to open up the opportunity to change targets in the middle of the buff's lifetime.
 	if (IsValid(ApplyEvent.AffectedBuff))
 	{
 		return false;
 	}
-	//Check that we have a valid target for blinding. If not, don't apply the buff.
-	const AActor* Target = TryGetBlindTarget(ApplyEvent);
-	if (!IsValid(Target))
+	//Check that we have at least one valid target for blinding. If not, don't apply the buff.
+	TArray<AActor*> Targets;
+	if (!TryGetBlindTargets(ApplyEvent, Targets))
 	{
 		OutFailReason = EBuffApplyFailReason::InvalidThreatEvent;
 		return true;
@@ -297,31 +296,37 @@ bool UBlindFunction::CheckBuffFunctionRestricted(const FBuffApplyEvent& ApplyEve
 	return false;
 }
 
-AActor* UBlindFunction::TryGetBlindTarget(const FBuffApplyEvent& ApplyEvent) const
+bool UBlindFunction::TryGetBlindTargets(const FBuffApplyEvent& ApplyEvent, TArray<AActor*>& OutTargets) const
 {
-	AActor* Target = nullptr;
-	//Look for a combat param providing the blind target.
-	UObject* TargetAsObject = nullptr;
-	if (USaiyoraCombatLibrary::GetObjectParam(ApplyEvent.CombatParams, FSaiyoraCombatTags::Get().Param_BlindTarget, TargetAsObject))
+	//Look for combat params providing the blind targets.
+	TArray<UObject*> TargetsAsObject;
+	bool bFoundAny = false;
+	if (USaiyoraCombatLibrary::GetObjectParams(ApplyEvent.CombatParams, FSaiyoraCombatTags::Get().Param_BlindTarget, TargetsAsObject))
 	{
-		Target = Cast<AActor>(TargetAsObject);
+		for (int i = TargetsAsObject.Num() - 1; i >= 0; i--)
+		{
+			if (IsValid(TargetsAsObject[i]) && TargetsAsObject[i]->IsA(AActor::StaticClass()))
+			{
+				bFoundAny = true;
+				AActor* TargetAsActor = Cast<AActor>(TargetsAsObject[i]);
+				if (UThreatHandler::CanBlind(ApplyEvent.AppliedTo, TargetAsActor))
+				{
+					OutTargets.AddUnique(TargetAsActor);
+				}
+			}
+		}
 	}
-	//If the blind target wasn't found in the buff params then default to the actor applying the buff.
-	if (!IsValid(Target))
+	//If no blind targets were found in the buff params then default to the actor applying the buff.
+	if (!bFoundAny && UThreatHandler::CanBlind(ApplyEvent.AppliedTo, ApplyEvent.AppliedBy))
 	{
-		Target = ApplyEvent.AppliedBy;
+		OutTargets.Add(ApplyEvent.AppliedBy);
 	}
 	//At this point, if we didn't find a target, just give up.
-	if (!IsValid(Target))
+	if (OutTargets.Num() == 0)
 	{
-		return nullptr;
+		return false;
 	}
-	//Make sure the target is viable for being affected by the blind. Uses the same checks as the Threat Handler uses when applying blinds.
-	if (!UThreatHandler::CanBlind(ApplyEvent.AppliedTo, Target))
-	{
-		return nullptr;
-	}
-	return Target;
+	return true;
 }
 
 #pragma endregion
