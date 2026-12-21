@@ -17,7 +17,7 @@ void UCrosshairManager::Init(ASaiyoraPlayerCharacter* PlayerRef)
 	if (IsValid(OwnerCombatStatusComp))
 	{
 		OwnerCombatStatusComp->OnPlaneSwapped.AddDynamic(this, &UCrosshairManager::OnPlaneSwap);
-		OnPlaneSwap(ESaiyoraPlane::Neither, OwnerCombatStatusComp->GetCurrentPlane(), nullptr);
+		OnPlaneSwap(OwnerCombatStatusComp);
 	}
 	UAbilityComponent* OwnerAbilityComp = ISaiyoraCombatInterface::Execute_GetAbilityComponent(PlayerChar);
 	if (IsValid(OwnerAbilityComp))
@@ -30,6 +30,11 @@ void UCrosshairManager::Init(ASaiyoraPlayerCharacter* PlayerRef)
 			OnAbilityAdded(WeaponAbility);
 		}
 	}
+}
+
+void UCrosshairManager::OnPlaneSwap(UCombatStatusComponent* Handler)
+{
+	UpdateCrosshairVisibility(Handler->GetCurrentPlane());
 }
 
 void UCrosshairManager::UpdateCrosshairVisibility(const ESaiyoraPlane NewPlane)

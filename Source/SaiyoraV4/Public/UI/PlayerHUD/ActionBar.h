@@ -5,6 +5,7 @@
 #include "UserWidget.h"
 #include "ActionBar.generated.h"
 
+class UCombatStatusComponent;
 class UBuff;
 class UCombatAbility;
 class UBorder;
@@ -41,7 +42,7 @@ private:
 	ASaiyoraPlayerCharacter* OwnerCharacter = nullptr;
 
 	UFUNCTION()
-	void OnPlaneSwapped(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source);
+	void OnPlaneSwapped(UCombatStatusComponent* Handler);
 	bool bInCorrectPlane = false;
 	float PlaneSwapAlpha = 0.5f;
 	

@@ -148,10 +148,9 @@ void UFireWeapon::PostInitializeAbility_Implementation()
 	}
 }
 
-void UFireWeapon::StartAutoReloadOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane,
-                                             UObject* Source)
+void UFireWeapon::StartAutoReloadOnPlaneSwap(UCombatStatusComponent* Handler)
 {
-	if (NewPlane != GetAbilityPlane())
+	if (Handler->GetCurrentPlane() != GetAbilityPlane())
 	{
 		if (IsValid(AmmoResourceRef) && AmmoResourceRef->GetCurrentValue() < AmmoResourceRef->GetMaximum() && !GetWorld()->GetTimerManager().IsTimerActive(AutoReloadHandle))
 		{

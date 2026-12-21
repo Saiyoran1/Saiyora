@@ -83,22 +83,22 @@ private:
 public:
 
 	UFUNCTION(BlueprintPure, Category = "Plane")
-	ESaiyoraPlane GetCurrentPlane() const { return PlaneStatus.CurrentPlane; }
+	ESaiyoraPlane GetCurrentPlane() const { return CurrentPlane; }
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Plane")
-	ESaiyoraPlane PlaneSwap(const bool bIgnoreRestrictions, UObject* Source, const bool bToSpecificPlane, const ESaiyoraPlane TargetPlane = ESaiyoraPlane::Both);
-
-	UFUNCTION(BlueprintCallable, Category = "Plane")
-	void AddPlaneSwapRestriction(UObject* Source);
-	UFUNCTION(BlueprintCallable, Category = "Plane")
-	void RemovePlaneSwapRestriction(UObject* Source);
-	UFUNCTION(BlueprintPure, Category = "Plane")
-	bool IsPlaneSwapRestricted() const { return bPlaneSwapRestricted; }
-
+	FPlaneSwapEvent PlaneSwap(const bool bIgnoreRestrictions, UObject* Source, const bool bToSpecificPlane, const ESaiyoraPlane TargetPlane = ESaiyoraPlane::Both);
+	
+	bool AddPlaneSwapRestriction(const FPlaneSwapRestriction& Restriction);
+	void RemovePlaneSwapRestriction(const FPlaneSwapRestriction& Restriction);
+	
 	UPROPERTY(BlueprintAssignable)
 	FPlaneSwapNotification OnPlaneSwapped;
+	UPROPERTY(BlueprintAssignable)
+	FPlaneSwapEventNotification OnPlaneSwapEvent;
+
+	bool IsPlayerPlaneSwapInputRestricted() const { return bPlayerPlaneSwapInputRestricted; }
 	//Delegate fired when plane swapping becomes restricted or unrestricted. Specifically useful for the UI to display to players when they can and can't swap planes.
 	UPROPERTY(BlueprintAssignable)
-	FPlaneSwapRestrictionNotification OnPlaneSwapRestrictionChanged;
+	FPlaneSwapNotification OnPlayerPlaneSwapInputRestrictionChanged;
 	
 private:
 	
@@ -106,20 +106,28 @@ private:
 	ESaiyoraPlane DefaultPlane = ESaiyoraPlane::Both;
 	UPROPERTY(EditAnywhere, Category = "Plane")
 	bool bCanEverPlaneSwap = false;
-	//Contains the current plane and the source of the last swap.
-	UPROPERTY(ReplicatedUsing = OnRep_PlaneStatus)
-	FPlaneStatus PlaneStatus;
-	UFUNCTION()
-	void OnRep_PlaneStatus(const FPlaneStatus& PreviousStatus);
 	
-	UPROPERTY()
-	TSet<UObject*> PlaneSwapRestrictions;
-	UPROPERTY(ReplicatedUsing=OnRep_PlaneSwapRestricted)
-	bool bPlaneSwapRestricted = false;
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentPlane)
+	ESaiyoraPlane CurrentPlane;
 	UFUNCTION()
-	void OnRep_PlaneSwapRestricted() { OnPlaneSwapRestrictionChanged.Broadcast(bPlaneSwapRestricted); }
+	void OnRep_CurrentPlane();
+	
+	TConditionalRestrictionList<FPlaneSwapRestriction> PlaneSwapRestrictions;
+	bool CheckPlaneSwapRestricted(const FPlaneSwapEvent& Event, TArray<EPlaneSwapFailReason>& OutFailReasons, FPlaneSwapRestriction& OutRestriction);
+
 	//Updates the owner's collision profile to reflect his new plane status. This allows him to pass through x-plane geometry and respond correctly to traces and projectiles that are plane-specific.
 	void UpdateOwnerPlaneCollision();
+
+	bool bOwnerIsPlayer = false;
+	//Checks whether a player's default plane swap input is currently restricted by a custom restriction function.
+	void RecalculatePlayerPlaneSwapInputRestricted();
+	//This bool is whether a naked plane swap input (from a player) is currently restricted by custom restrictions.
+	//Only the server has these restrictions, so we replicate it to let clients not attempt to plane swap when the server already knows it would fail.
+	//This has no bearing on external plane swaps, or plane swaps from abilities, buffs, etc., only the player's default plane swap button.
+	UPROPERTY(ReplicatedUsing = OnRep_PlayerPlaneSwapInputRestricted)
+	bool bPlayerPlaneSwapInputRestricted = false;
+	UFUNCTION()
+	void OnRep_PlayerPlaneSwapInputRestricted() { OnPlayerPlaneSwapInputRestrictionChanged.Broadcast(this); }
 
 #pragma endregion
 #pragma region Faction
@@ -183,7 +191,7 @@ private:
 
 	//Called when the local player plane swaps, to update the owner's outline and plane materials.
 	UFUNCTION()
-	void OnLocalPlayerPlaneSwap(const ESaiyoraPlane Previous, const ESaiyoraPlane New, UObject* Source) { UpdateOwnerCustomRendering(); }
+	void OnLocalPlayerPlaneSwap(UCombatStatusComponent* Handler) { UpdateOwnerCustomRendering(); }
 
 #pragma endregion 
 };

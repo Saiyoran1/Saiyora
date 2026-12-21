@@ -3,6 +3,7 @@
 #include "CombatAbility.h"
 #include "FireWeapon.generated.h"
 
+class UCombatStatusComponent;
 class UModernCrosshair;
 class AWeapon;
 
@@ -93,7 +94,7 @@ private:
 	FAutoReloadState AutoReloadState;
 	FTimerHandle AutoReloadHandle;
 	UFUNCTION()
-	void StartAutoReloadOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source);
+	void StartAutoReloadOnPlaneSwap(UCombatStatusComponent* Handler);
 	UFUNCTION()
 	void FinishAutoReload();
 

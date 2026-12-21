@@ -6,6 +6,7 @@
 #include "UserWidget.h"
 #include "CrosshairManager.generated.h"
 
+class UCombatStatusComponent;
 class UCombatAbility;
 class UFireWeapon;
 class UModernCrosshair;
@@ -33,7 +34,7 @@ private:
 	ASaiyoraPlayerCharacter* PlayerChar;
 
 	UFUNCTION()
-	void OnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source) { UpdateCrosshairVisibility(NewPlane); }
+	void OnPlaneSwap(UCombatStatusComponent* Handler);
 	void UpdateCrosshairVisibility(const ESaiyoraPlane NewPlane);
 	ESaiyoraPlane CachedLastPlane = ESaiyoraPlane::Ancient;
 

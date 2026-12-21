@@ -72,7 +72,7 @@ private:
 	UPROPERTY()
 	UCombatStatusComponent* LocalPlayerCombatComp;
 	UFUNCTION()
-	void OnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source);
+	void OnPlaneSwap(UCombatStatusComponent* Handler);
 	
 	UFUNCTION()
 	void OnPendingResChanged(const TArray<FPendingResurrection>& NewResList) { UpdatePendingResVisibility(); }

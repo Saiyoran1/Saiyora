@@ -13,6 +13,15 @@ enum class ESaiyoraPlane : uint8
 	Modern,
 };
 
+UENUM(BlueprintType)
+enum class EPlaneSwapFailReason : uint8
+{
+	NetRole,
+	CanNeverPlaneSwap,
+	SamePlane,
+	Restriction,
+};
+
 //Filter enum for determining what actors to consider for a given action.
 //For example, when dealing AoE damage, we may want to only damage enemies with a specific plane relationship to the attacking actor.
 UENUM(BlueprintType)

@@ -1,5 +1,7 @@
 #include "CombatStatusComponent.h"
 #include "AbilityFunctionLibrary.h"
+#include "Buff.h"
+#include "CombatDebugOptions.h"
 #include "CombatLogComponent.h"
 #include "SaiyoraCombatInterface.h"
 #include "SaiyoraCombatLibrary.h"
@@ -9,6 +11,7 @@
 #include "WidgetComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "FloatingName.h"
+#include "SaiyoraDevSettings.h"
 #include "ThreatHandler.h"
 #include "GameFramework/PlayerState.h"
 
@@ -28,8 +31,8 @@ void UCombatStatusComponent::GetLifetimeReplicatedProps(::TArray<FLifetimeProper
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
-	DOREPLIFETIME(UCombatStatusComponent, PlaneStatus);
-	DOREPLIFETIME_CONDITION(UCombatStatusComponent, bPlaneSwapRestricted, COND_OwnerOnly);
+	DOREPLIFETIME(UCombatStatusComponent, CurrentPlane);
+	DOREPLIFETIME_CONDITION(UCombatStatusComponent, bPlayerPlaneSwapInputRestricted, COND_OwnerOnly);
 	DOREPLIFETIME(UCombatStatusComponent, CombatantID);
 }
 
@@ -43,8 +46,7 @@ void UCombatStatusComponent::InitializeComponent()
 	}
 	
 	SetCollisionProfileName(FSaiyoraCollision::P_NoCollision);
-	PlaneStatus.CurrentPlane = DefaultPlane;
-	PlaneStatus.LastSwapSource = nullptr;
+	CurrentPlane = DefaultPlane;
 	ThreatHandlerRef = ISaiyoraCombatInterface::Execute_GetThreatHandler(GetOwner());
 }
 
@@ -58,6 +60,7 @@ void UCombatStatusComponent::BeginPlay()
 	//If the owner is a player, we get the combat name from the player state's player name.
 	if (const ASaiyoraPlayerCharacter* PlayerOwner = Cast<ASaiyoraPlayerCharacter>(GetOwner()))
 	{
+		bOwnerIsPlayer = true;
 		if (IsValid(PlayerOwner->GetPlayerState()))
 		{
 			CombatName = FText::FromString(PlayerOwner->GetPlayerState()->GetPlayerName());
@@ -94,6 +97,10 @@ void UCombatStatusComponent::BeginPlay()
 	//Initial setting of outline and plane material and collision profile.
 	UpdateOwnerCustomRendering();
 	UpdateOwnerPlaneCollision();
+	if (bOwnerIsPlayer && GetOwnerRole() == ROLE_Authority)
+	{
+		RecalculatePlayerPlaneSwapInputRestricted();
+	}
 }
 
 void UCombatStatusComponent::OnPlayerStateChanged(const APlayerState* NewPlayerState)
@@ -195,79 +202,75 @@ void UCombatStatusComponent::OnCombatChanged(UThreatHandler* Combatant, const bo
 #pragma endregion
 #pragma region Plane
 
-ESaiyoraPlane UCombatStatusComponent::PlaneSwap(const bool bIgnoreRestrictions, UObject* Source,
+FPlaneSwapEvent UCombatStatusComponent::PlaneSwap(const bool bIgnoreRestrictions, UObject* Source,
                                                 const bool bToSpecificPlane, const ESaiyoraPlane TargetPlane)
 {
-	if (GetOwnerRole() != ROLE_Authority || !bCanEverPlaneSwap)
+	FPlaneSwapEvent Event;
+	EARLY_OUT_DURING_TEARDOWN(Event);
+	Event.EventID = USaiyoraCombatLibrary::GetUniqueCombatEventID();
+	Event.Source = Source;
+	Event.PreviousPlane = CurrentPlane;
+	Event.NewPlane = bToSpecificPlane ? TargetPlane : USaiyoraCombatLibrary::GetOppositePlane(CurrentPlane);
+	
+	if (GetOwnerRole() != ROLE_Authority)
 	{
-		return PlaneStatus.CurrentPlane;
+		Event.FailReasons.AddUnique(EPlaneSwapFailReason::NetRole);
 	}
-	if (!bIgnoreRestrictions && IsPlaneSwapRestricted())
+	if (!bCanEverPlaneSwap)
 	{
-		return PlaneStatus.CurrentPlane;
+		Event.FailReasons.AddUnique(EPlaneSwapFailReason::CanNeverPlaneSwap);
 	}
-	const FPlaneStatus PreviousStatus = PlaneStatus;
-	//If the swap is to a specific plane, go to that plane.
-	if (bToSpecificPlane)
+	if (Event.PreviousPlane == Event.NewPlane)
 	{
-		PlaneStatus.CurrentPlane = TargetPlane;
+		Event.FailReasons.AddUnique(EPlaneSwapFailReason::SamePlane);
 	}
-	//Otherwise, we just go to the "opposite" of our current plane.
-	//This logic may not be desirable for Both/Neither, but we'll go with it for now.
-	else
+	if (Event.FailReasons.Num() > 0)
 	{
-		switch (PlaneStatus.CurrentPlane)
-		{
-			case ESaiyoraPlane::Ancient :
-				PlaneStatus.CurrentPlane = ESaiyoraPlane::Modern;
-				break;
-			case ESaiyoraPlane::Modern :
-				PlaneStatus.CurrentPlane = ESaiyoraPlane::Ancient;
-				break;
-			case ESaiyoraPlane::Both :
-				PlaneStatus.CurrentPlane = ESaiyoraPlane::Neither;
-				break;
-			case ESaiyoraPlane::Neither :
-				PlaneStatus.CurrentPlane = ESaiyoraPlane::Both;
-				break;
-			default :
-				return PlaneStatus.CurrentPlane;
-		}
+		DEBUG_LOG_PLANE_SWAP_FAIL(this, Event);
+		return Event;
 	}
-	PlaneStatus.LastSwapSource = Source;
-	OnRep_PlaneStatus(PreviousStatus);
-	return PlaneStatus.CurrentPlane;
+	
+	FPlaneSwapRestriction Restriction;
+	if (!bIgnoreRestrictions && CheckPlaneSwapRestricted(Event, Event.FailReasons, Restriction))
+	{
+		Event.Restriction = Restriction;
+		DEBUG_LOG_PLANE_SWAP_FAIL(this, Event);
+		return Event;
+	}
+	
+	Event.bSuccess = true;
+	CurrentPlane = Event.NewPlane;
+
+	DEBUG_LOG_PLANE_SWAP(this, Event);
+	
+	OnPlaneSwapEvent.Broadcast(this, Event);
+	OnRep_CurrentPlane();
+	if (bOwnerIsPlayer)
+	{
+		RecalculatePlayerPlaneSwapInputRestricted();
+	}
+	
+	return Event;
 }
 
-void UCombatStatusComponent::AddPlaneSwapRestriction(UObject* Source)
+void UCombatStatusComponent::OnRep_CurrentPlane()
 {
-	const bool bPreviouslyRestricted = bPlaneSwapRestricted;
-	PlaneSwapRestrictions.Add(Source);
-	if (!bPreviouslyRestricted && PlaneSwapRestrictions.Num() > 0)
-	{
-		bPlaneSwapRestricted = true;
-		OnPlaneSwapRestrictionChanged.Broadcast(bPlaneSwapRestricted);
-	}
+	OnPlaneSwapped.Broadcast(this);
+	UpdateOwnerCustomRendering();
+	UpdateOwnerPlaneCollision();
 }
 
-void UCombatStatusComponent::RemovePlaneSwapRestriction(UObject* Source)
+void UCombatStatusComponent::RecalculatePlayerPlaneSwapInputRestricted()
 {
-	const bool bPreviouslyRestricted = bPlaneSwapRestricted;
-	PlaneSwapRestrictions.Remove(Source);
-	if (bPreviouslyRestricted && PlaneSwapRestrictions.Num() == 0)
+	const bool bWasRestricted = bPlayerPlaneSwapInputRestricted;
+	FPlaneSwapEvent Event;
+	Event.PreviousPlane = CurrentPlane;
+	Event.NewPlane = USaiyoraCombatLibrary::GetOppositePlane(CurrentPlane);
+	FPlaneSwapRestriction Restriction;
+	bPlayerPlaneSwapInputRestricted = PlaneSwapRestrictions.IsRestricted(Restriction, Event);
+	if (bWasRestricted != bPlayerPlaneSwapInputRestricted)
 	{
-		bPlaneSwapRestricted = false;
-		OnPlaneSwapRestrictionChanged.Broadcast(bPlaneSwapRestricted);
-	}
-}
-
-void UCombatStatusComponent::OnRep_PlaneStatus(const FPlaneStatus& PreviousStatus)
-{
-	if (PreviousStatus.CurrentPlane != PlaneStatus.CurrentPlane)
-	{
-		OnPlaneSwapped.Broadcast(PreviousStatus.CurrentPlane, PlaneStatus.CurrentPlane, PlaneStatus.LastSwapSource);
-		UpdateOwnerCustomRendering();
-		UpdateOwnerPlaneCollision();
+		OnPlayerPlaneSwapInputRestrictionChanged.Broadcast(this);
 	}
 }
 
@@ -297,6 +300,73 @@ void UCombatStatusComponent::UpdateOwnerPlaneCollision()
 }
 
 #pragma endregion
+#pragma region Restrictions
+
+bool UCombatStatusComponent::AddPlaneSwapRestriction(const FPlaneSwapRestriction& Restriction)
+{
+	EARLY_OUT_DURING_TEARDOWN(false);
+	if (GetOwnerRole() != ROLE_Authority)
+	{
+		return false;
+	}
+	if (!Restriction.IsBound() || !Restriction.GetUObject()->IsA(UBuff::StaticClass()))
+	{
+		//DEBUG_LOG_BUFF_RESTRICTION_ADD_FAILED(this, Direction, Restriction, TEXT("Restriction not bound to UBuff function."));
+		return false;
+	}
+	const bool bAdded = PlaneSwapRestrictions.Add(Restriction);
+	if (bAdded)
+	{
+		//DEBUG_LOG_BUFF_RESTRICTION_ADDED(this, Direction, Restriction);
+		if (bOwnerIsPlayer)
+		{
+			RecalculatePlayerPlaneSwapInputRestricted();
+		}
+	}
+	else
+	{
+		//DEBUG_LOG_BUFF_RESTRICTION_ADD_FAILED(this, Direction, Restriction, TEXT("Duplicate restriction in list."));
+	}
+	return bAdded;
+}
+
+void UCombatStatusComponent::RemovePlaneSwapRestriction(const FPlaneSwapRestriction& Restriction)
+{
+	EARLY_OUT_DURING_TEARDOWN();
+	if (GetOwnerRole() != ROLE_Authority)
+	{
+		return;
+	}
+	const int NumRemoved = PlaneSwapRestrictions.Remove(Restriction);
+	if (NumRemoved > 0)
+	{
+		//DEBUG_LOG_BUFF_RESTRICTION_REMOVED(this, Direction, Restriction);
+		if (bOwnerIsPlayer)
+		{
+			RecalculatePlayerPlaneSwapInputRestricted();
+		}
+	}
+	else
+	{
+		//DEBUG_LOG_BUFF_RESTRICTION_REMOVE_FAILED(this, Direction, Restriction, TEXT("Restriction not found in list."));
+	}
+}
+
+bool UCombatStatusComponent::CheckPlaneSwapRestricted(const FPlaneSwapEvent& Event, TArray<EPlaneSwapFailReason>& OutFailReasons, FPlaneSwapRestriction& OutRestriction)
+{
+	//Don't clear the OutFailReasons array, it might have fail reasons from before this point in the application process.
+	bool bRestricted = false;
+	//Check any custom restrictions first.
+	if (PlaneSwapRestrictions.IsRestricted(OutRestriction, Event))
+	{
+		OutFailReasons.AddUnique(EPlaneSwapFailReason::Restriction);
+		bRestricted = true;
+	}
+	//TODO: Additional checks against xplane geometry, however I want to do that.
+	return bRestricted;
+}
+
+#pragma endregion 
 #pragma region Rendering
 
 void UCombatStatusComponent::UpdateOwnerCustomRendering()

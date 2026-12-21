@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "BuffStructs.h"
 #include "CombatEnums.h"
+#include "CombatStatusComponent.h"
 #include "DamageHandler.h"
 #include "DamageStructs.h"
 #include "CombatDebugOptions.generated.h"
@@ -232,6 +233,23 @@ struct FRotationDebugInfo;
 	}
 
 #pragma endregion
+#pragma region Plane Swapping
+
+	//Debug logging for plane swaps.
+	#define DEBUG_LOG_PLANE_SWAP(Handler, Event) \
+	if (CombatDebug_DA->PlaneLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwap(Handler, Event); \
+	}
+
+	//Debug logging for failed plane swaps.
+	#define DEBUG_LOG_PLANE_SWAP_FAIL(Handler, Event) \
+	if (CombatDebug_DA->PlaneLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwapFailure(Handler, Event); \
+	}
+
+#pragma endregion 
 
 #else /* Define all debug logging macros to nothing to compile them out of shipping builds. */
 
@@ -266,6 +284,9 @@ struct FRotationDebugInfo;
 	#define DEBUG_LOG_DEATH_RESTRICTION_ADD_FAILED(Handler, Restriction, FailReason)
 	#define DEBUG_LOG_DEATH_RESTRICTION_REMOVED(Handler, Restriction)
 	#define DEBUG_LOG_DEATH_RESTRICTION_REMOVE_FAILED(Handler, Restriction, FailReason)
+
+	#define DEBUG_LOG_PLANE_SWAP(Handler, Event)
+	#define DEBUG_LOG_PLANE_SWAP_FAIL(Handler, Event)
 
 #endif
 #pragma endregion 
@@ -367,6 +388,20 @@ public:
 	void DEBUG_LogDeathRestrictionRemoved(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction) const;
 	void DEBUG_LogDeathRestrictionRemoveFailed(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction, const FString& FailReason) const;
 	
+#endif
+#pragma endregion
+#pragma region Plane Swapping
+
+public:
+
+	UPROPERTY(EditAnywhere, Category = "Plane Swapping")
+	EDebugLogVerbosity PlaneLoggingVerbosity = EDebugLogVerbosity::Off;
+
+#if !UE_BUILD_SHIPPING
+
+	void DEBUG_LogPlaneSwap(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const;
+	void DEBUG_LogPlaneSwapFailure(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const;
+
 #endif
 #pragma endregion 
 };

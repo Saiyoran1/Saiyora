@@ -45,6 +45,23 @@ void USaiyoraCombatLibrary::AttachCombatActorToComponent(AActor* Target, USceneC
     }
 }
 
+ESaiyoraPlane USaiyoraCombatLibrary::GetOppositePlane(const ESaiyoraPlane InPlane)
+{
+    switch (InPlane)
+    {
+    case ESaiyoraPlane::Ancient :
+        return ESaiyoraPlane::Modern;
+    case ESaiyoraPlane::Modern :
+        return ESaiyoraPlane::Ancient;
+    case ESaiyoraPlane::Both :
+        return ESaiyoraPlane::Neither;
+    case ESaiyoraPlane::Neither :
+        return ESaiyoraPlane::Both;
+    default :
+        return InPlane;
+    }
+}
+
 FString USaiyoraCombatLibrary::GetCombatantName(const AActor* Combatant)
 {
     if (!IsValid(Combatant))

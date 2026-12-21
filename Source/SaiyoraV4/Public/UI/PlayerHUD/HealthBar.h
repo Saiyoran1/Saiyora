@@ -63,5 +63,5 @@ private:
 	UFUNCTION()
 	void UpdateClassColorOnModernSpecChanged(UModernSpecialization* OldSpec, UModernSpecialization* NewSpec) { UpdateHealthBarColor(); }
 	UFUNCTION()
-	void UpdateClassColorOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source) { UpdateHealthBarColor(); }
+	void UpdateClassColorOnPlaneSwap(UCombatStatusComponent* Handler) { UpdateHealthBarColor(); }
 };

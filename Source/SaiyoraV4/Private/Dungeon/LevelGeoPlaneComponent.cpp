@@ -40,11 +40,10 @@ void ULevelGeoPlaneComponent::BeginPlay()
 	}
 }
 
-void ULevelGeoPlaneComponent::OnLocalPlayerPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane,
-	UObject* Source)
+void ULevelGeoPlaneComponent::OnLocalPlayerPlaneSwap(UCombatStatusComponent* Handler)
 {
 	const bool bPreviouslyXPlane = bIsRenderedXPlane;
-	bIsRenderedXPlane = UAbilityFunctionLibrary::IsXPlane(NewPlane, DefaultPlane);
+	bIsRenderedXPlane = UAbilityFunctionLibrary::IsXPlane(Handler->GetCurrentPlane(), DefaultPlane);
 	if (bIsRenderedXPlane == bPreviouslyXPlane)
 	{
 		return;

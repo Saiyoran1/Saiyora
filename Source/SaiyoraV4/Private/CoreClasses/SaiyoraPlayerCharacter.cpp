@@ -246,14 +246,6 @@ void ASaiyoraPlayerCharacter::InitializeCharacter()
 #pragma endregion
 #pragma region Input
 
-void ASaiyoraPlayerCharacter::Server_PlaneSwapInput_Implementation()
-{
-	if (IsValid(CombatStatusComponent))
-	{
-		CombatStatusComponent->PlaneSwap(false, this, false);
-	}
-}
-
 void ASaiyoraPlayerCharacter::InputReload()
 {
 	if (!IsValid(AbilityComponent) || !IsValid(ReloadAbility))
@@ -582,20 +574,44 @@ void ASaiyoraPlayerCharacter::ExpireQueue()
 	GetWorld()->GetTimerManager().ClearTimer(QueueExpirationHandle);
 }
 
-void ASaiyoraPlayerCharacter::ClearQueueAndAutoFireOnPlaneSwap(const ESaiyoraPlane PreviousPlane,
-                                                               const ESaiyoraPlane NewPlane, UObject* Source)
+void ASaiyoraPlayerCharacter::ClearQueueAndAutoFireOnPlaneSwap(UCombatStatusComponent* Handler)
 {
 	AutomaticInputAbility = nullptr;
 	ExpireQueue();
 }
 
 #pragma endregion
-#pragma region Collision
+#pragma region Plane
+
+void ASaiyoraPlayerCharacter::InputPlaneSwap()
+{
+	if (IsOverlappingXPlaneGeometry() || !IsValid(CombatStatusComponent) || CombatStatusComponent->IsPlayerPlaneSwapInputRestricted())
+	{
+		//TODO: Play some failure animation/noise/whatever.
+		return;
+	}
+	//TODO: Some plane swapping prediction.
+	Server_PlaneSwapInput();
+}
+
+void ASaiyoraPlayerCharacter::Server_PlaneSwapInput_Implementation()
+{
+	if (!IsValid(CombatStatusComponent))
+	{
+		//TODO: Failure RPC? Misprediction handling?
+		return;
+	}
+	const FPlaneSwapEvent Result = CombatStatusComponent->PlaneSwap(false, this, false);
+	if (!Result.bSuccess)
+	{
+		//TODO: Failure RPC? Misprediction handling?
+	}
+}
 
 void ASaiyoraPlayerCharacter::HandleBeginXPlaneOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
                                                        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	const bool bPreviouslyOverlapping = XPlaneOverlaps.Num() > 0;
+	const bool bPreviouslyOverlapping = IsOverlappingXPlaneGeometry();
 	ESaiyoraPlane OtherCompPlane = ESaiyoraPlane::Both;
 	switch (OtherComp->GetCollisionObjectType())
 	{
@@ -613,20 +629,20 @@ void ASaiyoraPlayerCharacter::HandleBeginXPlaneOverlap(UPrimitiveComponent* Over
 	{
 		XPlaneOverlaps.Add(OtherComp);
 	}
-	if (!bPreviouslyOverlapping && XPlaneOverlaps.Num() > 0)
+	if (bPreviouslyOverlapping != IsOverlappingXPlaneGeometry())
 	{
-		CombatStatusComponent->AddPlaneSwapRestriction(GetCapsuleComponent());
+		OnXPlaneOverlapChanged.Broadcast(IsOverlappingXPlaneGeometry());
 	}
 }
 
 void ASaiyoraPlayerCharacter::HandleEndXPlaneOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
-	const bool bPreviouslyOverlapping = XPlaneOverlaps.Num() > 0;
+	const bool bPreviouslyOverlapping = IsOverlappingXPlaneGeometry();
 	XPlaneOverlaps.Remove(OtherComp);
-	if (bPreviouslyOverlapping && XPlaneOverlaps.Num() <= 0)
+	if (bPreviouslyOverlapping != IsOverlappingXPlaneGeometry())
 	{
-		CombatStatusComponent->RemovePlaneSwapRestriction(GetCapsuleComponent());
+		OnXPlaneOverlapChanged.Broadcast(IsOverlappingXPlaneGeometry());
 	}
 }
 

@@ -8,6 +8,7 @@
 #include "SaiyoraGameState.h"
 #include "AbilityComponent.generated.h"
 
+struct FPlaneSwapEvent;
 class UCombatStatusComponent;
 class USaiyoraMovementComponent;
 class UCrowdControlHandler;
@@ -242,7 +243,7 @@ private:
 	UFUNCTION()
 	void InterruptCastOnMovement(AActor* Actor, const bool bNewMovement);
 	UFUNCTION()
-	void InterruptCastOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* SwapSource);
+	void InterruptCastOnPlaneSwap(UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event);
 
 	TConditionalRestrictionList<FInterruptRestriction> InterruptRestrictions;
 

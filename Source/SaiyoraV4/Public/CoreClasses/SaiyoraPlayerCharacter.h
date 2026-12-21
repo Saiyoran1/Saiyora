@@ -27,6 +27,7 @@ class UAncientSpecialization;
 class UAncientTalent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnMappingChanged, const ESaiyoraPlane, Plane, const int32, MappingID, TSubclassOf<UCombatAbility>, Ability);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnXPlaneOverlapChanged, const bool, bOverlapping);
 
 UCLASS()
 class SAIYORAV4_API ASaiyoraPlayerCharacter : public ACharacter, public ISaiyoraCombatInterface
@@ -273,7 +274,7 @@ private:
 	UFUNCTION()
 	void UpdateQueueOnCastEnd(const FCastingState& OldState, const FCastingState& NewState);
 	UFUNCTION()
-	void ClearQueueAndAutoFireOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source);
+	void ClearQueueAndAutoFireOnPlaneSwap(UCombatStatusComponent* Handler);
 	UFUNCTION()
 	void UseAbilityFromQueue(const TSubclassOf<UCombatAbility> AbilityClass);
 	EQueueStatus QueueStatus = EQueueStatus::Empty;
@@ -338,10 +339,15 @@ private:
 #pragma endregion 
 #pragma region Plane
 
+public:
+
+	FOnXPlaneOverlapChanged OnXPlaneOverlapChanged;
+	bool IsOverlappingXPlaneGeometry() const { return XPlaneOverlaps.Num() > 0; }
+
 private:
 
 	UFUNCTION()
-	void InputPlaneSwap() { Server_PlaneSwapInput(); }
+	void InputPlaneSwap();
 	UFUNCTION(Server, Reliable)
 	void Server_PlaneSwapInput();
 	UFUNCTION()

@@ -4,6 +4,7 @@
 #include "BuffHandler.h"
 #include "CombatAbility.h"
 #include "CombatLogComponent.h"
+#include "CombatStatusComponent.h"
 #include "DamageHandler.h"
 #include "EngineUtils.h"
 #include "Hitbox.h"
@@ -17,6 +18,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogSaiyoraBuffs, Log, All);
 DEFINE_LOG_CATEGORY_STATIC(LogSaiyoraHealth, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogSaiyoraPlane, Log, All);
 
 #pragma region Console Commands
 #if WITH_EDITOR
@@ -727,6 +729,30 @@ void UCombatDebugOptions::DEBUG_LogDeathRestrictionRemoveFailed(const UDamageHan
 }
 
 #pragma endregion
+#pragma region Plane Swapping
 
+void UCombatDebugOptions::DEBUG_LogPlaneSwap(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const
+{
+	FString EventString;
+	Event.DEBUG_ToString(EventString);
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("Plane Swap Event: %s"), *EventString);
+	if (PlaneLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	{
+		
+	}
+}
+
+void UCombatDebugOptions::DEBUG_LogPlaneSwapFailure(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const
+{
+	FString EventString;
+	Event.DEBUG_ToString(EventString);
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("FAILED Plane Swap Event: %s"), *EventString);
+	if (PlaneLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	{
+		
+	}
+}
+
+#pragma endregion 
 #endif
 #pragma endregion 

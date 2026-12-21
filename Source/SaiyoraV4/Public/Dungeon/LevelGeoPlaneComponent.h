@@ -41,7 +41,7 @@ private:
 	bool bIsRenderedXPlane = false;
 
 	UFUNCTION()
-	void OnLocalPlayerPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source);
+	void OnLocalPlayerPlaneSwap(UCombatStatusComponent* Handler);
 
 	void SetInitialCollision();
 	void SetupMaterialSwapping();

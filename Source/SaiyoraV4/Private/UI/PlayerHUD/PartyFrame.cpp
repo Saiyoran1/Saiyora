@@ -69,7 +69,7 @@ void UPartyFrame::InitFrame(UPlayerHUD* OwningHUD, ASaiyoraPlayerCharacter* Play
 				//If we have a valid combat status component for both the local player and the assigned player, bind to both of their plane swap delegates.
 				AssignedPlayerCombatComp->OnPlaneSwapped.AddDynamic(this, &UPartyFrame::OnPlaneSwap);
 				LocalPlayerCombatComp->OnPlaneSwapped.AddDynamic(this, &UPartyFrame::OnPlaneSwap);
-				OnPlaneSwap(ESaiyoraPlane::Neither, AssignedPlayerCombatComp->GetCurrentPlane(), nullptr);
+				OnPlaneSwap(nullptr);
 			}
 		}
 	}
@@ -129,7 +129,7 @@ void UPartyFrame::OnBuffRemoved(const FBuffRemoveEvent& RemoveEvent)
 	}
 }
 
-void UPartyFrame::OnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source)
+void UPartyFrame::OnPlaneSwap(UCombatStatusComponent* Handler)
 {
 	if (!IsValid(LocalPlayerCombatComp) || !IsValid(AssignedPlayerCombatComp))
 	{

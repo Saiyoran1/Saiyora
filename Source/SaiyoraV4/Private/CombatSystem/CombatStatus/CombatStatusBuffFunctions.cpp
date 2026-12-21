@@ -3,6 +3,11 @@
 #include "CombatStatusComponent.h"
 #include "SaiyoraCombatInterface.h"
 
+UPlaneSwapRestrictionFunction::UPlaneSwapRestrictionFunction()
+{
+	SetDelegateProperty(GET_MEMBER_NAME_CHECKED(UPlaneSwapRestrictionFunction, Restriction));
+}
+
 void UPlaneSwapRestrictionFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 {
 	if (!GetOwningBuff()->HasAuthority())
@@ -14,7 +19,7 @@ void UPlaneSwapRestrictionFunction::OnApply(const FBuffApplyEvent& ApplyEvent)
 	{
 		return;
 	}
-	TargetHandler->AddPlaneSwapRestriction(GetOwningBuff());
+	bSuccess = TargetHandler->AddPlaneSwapRestriction(Restriction);
 }
 
 void UPlaneSwapRestrictionFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent)
@@ -23,9 +28,9 @@ void UPlaneSwapRestrictionFunction::OnRemove(const FBuffRemoveEvent& RemoveEvent
 	{
 		return;
 	}
-	if (!IsValid(TargetHandler))
+	if (!IsValid(TargetHandler) || !bSuccess)
 	{
 		return;
 	}
-	TargetHandler->RemovePlaneSwapRestriction(GetOwningBuff());
+	TargetHandler->RemovePlaneSwapRestriction(Restriction);
 }

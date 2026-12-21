@@ -38,6 +38,9 @@ public:
 	//Helper to check whether a certain NPC behavior should be treated as valid for certain actions such as taking damage or generating/receiving threat.
 	static bool IsActiveNPCBehavior(const ENPCCombatBehavior Behavior) { return Behavior == ENPCCombatBehavior::Patrolling || Behavior == ENPCCombatBehavior::Combat; }
 
+	//Gets the opposite plane of the one passed in. This is the default target plane for a plane swap from the InPlane, if a specific plane isn't provided.
+	static ESaiyoraPlane GetOppositePlane(const ESaiyoraPlane InPlane);
+
 	static FString GetCombatantName(const AActor* Combatant);
 
 	//Helper for bitmask enums to convert the enum value to a bit.

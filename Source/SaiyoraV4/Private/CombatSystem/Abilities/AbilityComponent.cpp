@@ -73,7 +73,7 @@ void UAbilityComponent::BeginPlay()
 		}
 		if (IsValid(CombatStatusComponentRef))
 		{
-			CombatStatusComponentRef->OnPlaneSwapped.AddDynamic(this, &UAbilityComponent::InterruptCastOnPlaneSwap);
+			CombatStatusComponentRef->OnPlaneSwapEvent.AddDynamic(this, &UAbilityComponent::InterruptCastOnPlaneSwap);
 		}
 		for (const TSubclassOf<UCombatAbility> AbilityClass : DefaultAbilities)
 		{
@@ -844,12 +844,11 @@ void UAbilityComponent::InterruptCastOnMovement(AActor* Actor, const bool bNewMo
 	}
 }
 
-void UAbilityComponent::InterruptCastOnPlaneSwap(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane,
-	UObject* SwapSource)
+void UAbilityComponent::InterruptCastOnPlaneSwap(UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event)
 {
-	if (CastingState.bIsCasting && IsValid(CastingState.CurrentCast) && NewPlane != PreviousPlane)
+	if (CastingState.bIsCasting && IsValid(CastingState.CurrentCast))
 	{
-		InterruptCurrentCast(GetOwner(), SwapSource, true);
+		InterruptCurrentCast(GetOwner(), Event.Source, true);
 	}
 }
 

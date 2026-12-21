@@ -1,18 +1,38 @@
 ﻿#pragma once
 #include "CoreMinimal.h"
 #include "CombatEnums.h"
+#include "CombatStructs.h"
 #include "CombatStatusStructs.generated.h"
 
-USTRUCT()
-struct FPlaneStatus
+USTRUCT(BlueprintType)
+struct FPlaneSwapEvent
 {
 	GENERATED_BODY()
 
+	UPROPERTY(BlueprintReadOnly)
+	bool bSuccess = false;
+	UPROPERTY(BlueprintReadOnly)
+	TArray<EPlaneSwapFailReason> FailReasons;
+	FCombatDelegateProxy Restriction;
+	
+	UPROPERTY(BlueprintReadOnly)
+	ESaiyoraPlane PreviousPlane = ESaiyoraPlane::Neither;
+	UPROPERTY(BlueprintReadOnly)
+	ESaiyoraPlane NewPlane = ESaiyoraPlane::Neither;
+	UPROPERTY(BlueprintReadOnly)
+	UObject* Source = nullptr;
+
 	UPROPERTY()
-	ESaiyoraPlane CurrentPlane = ESaiyoraPlane::Both;
-	UPROPERTY()
-	UObject* LastSwapSource = nullptr;
+	int EventID = -1;
+
+#if !UE_BUILD_SHIPPING
+	void DEBUG_ToString(FString& OutString) const;
+#endif
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlaneSwapRestrictionNotification, const bool, bRestricted);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPlaneSwapNotification, const ESaiyoraPlane, PreviousPlane, const ESaiyoraPlane, NewPlane, UObject*, Source);
+//Restriction function for conditionally preventing plane swaps.
+DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(bool, FPlaneSwapRestriction, const FPlaneSwapEvent&, PlaneSwapEvent);
+//Delegate for firing when a plane swap event happens. Includes the event struct.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlaneSwapEventNotification, UCombatStatusComponent*, Handler, const FPlaneSwapEvent&, PlaneSwapEvent);
+//Delegate for firing when a combatant changes planes for any reason.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlaneSwapNotification, UCombatStatusComponent*, Handler);

@@ -39,7 +39,7 @@ void UActionBar::InitActionBar(const ESaiyoraPlane Plane, const ASaiyoraPlayerCh
 		return;
 	}
 	OwnerCombatComp->OnPlaneSwapped.AddDynamic(this, &UActionBar::OnPlaneSwapped);
-	OnPlaneSwapped(ESaiyoraPlane::Neither, OwnerCombatComp->GetCurrentPlane(), nullptr);
+	OnPlaneSwapped(OwnerCombatComp);
 }
 
 void UActionBar::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -73,9 +73,9 @@ void UActionBar::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 }
 
-void UActionBar::OnPlaneSwapped(const ESaiyoraPlane PreviousPlane, const ESaiyoraPlane NewPlane, UObject* Source)
+void UActionBar::OnPlaneSwapped(UCombatStatusComponent* Handler)
 {
-	bInCorrectPlane = NewPlane == AssignedPlane;
+	bInCorrectPlane = Handler->GetCurrentPlane() == AssignedPlane;
 }
 
 void UActionBar::AddAbilityProc(UBuff* SourceBuff, const TSubclassOf<UCombatAbility> AbilityClass)
