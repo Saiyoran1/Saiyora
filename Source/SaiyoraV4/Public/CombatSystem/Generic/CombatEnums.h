@@ -105,4 +105,5 @@ enum class ECombatLogEventType : uint8
 	Health,
 	Death,
 	Respawn,
+	PlaneSwap,
 };

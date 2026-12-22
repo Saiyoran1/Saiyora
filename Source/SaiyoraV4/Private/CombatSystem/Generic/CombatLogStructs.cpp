@@ -229,6 +229,37 @@ bool FLoggedRespawnEvent::Write(const UCombatLogComponent* LogComponent, FString
 	return true;
 }
 
+FLoggedPlaneSwapEvent::FLoggedPlaneSwapEvent(const UCombatStatusComponent* InAppliedTo, const FPlaneSwapEvent& InEvent, const int InID, const float InTime)
+	: FCombatLogEvent(InID, InTime)
+{
+	AppliedTo = UCombatLogComponent::GetCombatantID(InAppliedTo->GetOwner());
+	PreviousPlane = InEvent.PreviousPlane;
+	NewPlane = InEvent.NewPlane;
+	if (IsValid(InEvent.Source))
+	{
+		Source = FLoggedEventSource(InEvent.Source);
+	}
+}
+
+bool FLoggedPlaneSwapEvent::Write(const UCombatLogComponent* LogComponent, FString& OutLog) const
+{
+	FText AppliedToName;
+	if (AppliedTo.IsValid()
+		&& !LogComponent->GetCombatantDisplayName(AppliedTo, AppliedToName))
+	{
+		return false;
+	}
+	
+	TArray<FString> Strings;
+	Strings.Add(FString::Printf(TEXT("\"%s\""), *AppliedToName.ToString()));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(PreviousPlane));
+	Strings.Add(USaiyoraCombatLibrary::EnumValueToString(NewPlane));
+	Strings.Add(Source.ToString());
+
+	OutLog.Append(FString::Join(Strings, TEXT(",")));
+	return true;
+}
+
 void FCombatLogEventBatch::Clear()
 {
 	BuffApplications.Empty();
@@ -236,6 +267,7 @@ void FCombatLogEventBatch::Clear()
 	HealthEvents.Empty();
 	DeathEvents.Empty();
 	RespawnEvents.Empty();
+	PlaneSwapEvents.Empty();
 }
 
 bool FCombatLogEventBatch::HasData() const
@@ -244,5 +276,6 @@ bool FCombatLogEventBatch::HasData() const
 		|| BuffRemovals.Num() > 0
 		|| HealthEvents.Num() > 0
 		|| DeathEvents.Num() > 0
-		|| RespawnEvents.Num() > 0;
+		|| RespawnEvents.Num() > 0
+		|| PlaneSwapEvents.Num() > 0;
 }

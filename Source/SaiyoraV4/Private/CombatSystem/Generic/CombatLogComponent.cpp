@@ -243,3 +243,11 @@ int UCombatLogComponent::LogRespawnEvent(const UDamageHandler* AppliedTo, const 
 		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
 	return LogEventID;
 }
+
+int UCombatLogComponent::LogPlaneSwapEvent(const UCombatStatusComponent* AppliedTo, const FPlaneSwapEvent& Event)
+{
+	const int LogEventID = CombatEventIDCounter++;
+	PendingNetworkLogEvents.AddEvent(FLoggedPlaneSwapEvent(AppliedTo, Event,
+		LogEventID, GameStateRef->GetServerWorldTimeSeconds()));
+	return LogEventID;
+}

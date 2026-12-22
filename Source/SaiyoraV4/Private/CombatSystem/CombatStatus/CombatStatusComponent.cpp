@@ -240,8 +240,9 @@ FPlaneSwapEvent UCombatStatusComponent::PlaneSwap(const bool bIgnoreRestrictions
 	
 	Event.bSuccess = true;
 	CurrentPlane = Event.NewPlane;
-
+	
 	DEBUG_LOG_PLANE_SWAP(this, Event);
+	GameStateRef->GetCombatLog()->LogPlaneSwapEvent(this, Event);
 	
 	OnPlaneSwapEvent.Broadcast(this, Event);
 	OnRep_CurrentPlane();

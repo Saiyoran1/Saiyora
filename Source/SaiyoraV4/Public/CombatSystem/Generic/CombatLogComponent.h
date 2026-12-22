@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "CoreMinimal.h"
 #include "CombatLogStructs.h"
+#include "CombatStatusComponent.h"
 #include "CombatStructs.h"
 #include "DamageStructs.h"
 #include "Components/ActorComponent.h"
@@ -39,6 +40,7 @@ public:
 	int LogHealthEvent(const FHealthEvent& Event);
 	int LogDeathEvent(const UDamageHandler* AppliedTo, const int KillingBlowID);
 	int LogRespawnEvent(const UDamageHandler* AppliedTo, const FPendingResurrection& Resurrection);
+	int LogPlaneSwapEvent(const UCombatStatusComponent* AppliedTo, const FPlaneSwapEvent& Event);
 
 private:
 

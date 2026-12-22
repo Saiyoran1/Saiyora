@@ -5,6 +5,8 @@
 #include "DamageEnums.h"
 #include "CombatLogStructs.generated.h"
 
+struct FPlaneSwapEvent;
+class UCombatStatusComponent;
 struct FPendingResurrection;
 class UDamageHandler;
 struct FHealthEvent;
@@ -203,6 +205,27 @@ struct FLoggedRespawnEvent : public FCombatLogEvent
 };
 
 USTRUCT()
+struct FLoggedPlaneSwapEvent : public FCombatLogEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FCombatantID AppliedTo = FCombatantID();
+	UPROPERTY()
+	ESaiyoraPlane PreviousPlane = ESaiyoraPlane::Neither;
+	UPROPERTY()
+	ESaiyoraPlane NewPlane = ESaiyoraPlane::Neither;
+	UPROPERTY()
+	FLoggedEventSource Source = FLoggedEventSource();
+
+	FLoggedPlaneSwapEvent() {}
+	FLoggedPlaneSwapEvent(const UCombatStatusComponent* InAppliedTo, const FPlaneSwapEvent& InEvent, const int InID, const float InTime);
+
+	virtual bool Write(const UCombatLogComponent* LogComponent, FString& OutLog) const override;
+	virtual const TCHAR* GetEventName() const override { return TEXT("PLANE_SWAP"); }
+};
+
+USTRUCT()
 struct FCombatLogEventBatch
 {
 	GENERATED_BODY()
@@ -217,6 +240,7 @@ public:
 	FLoggedHealthEvent& AddEvent(const FLoggedHealthEvent& Event) { return HealthEvents.Add_GetRef(Event); }
 	FLoggedDeathEvent& AddEvent(const FLoggedDeathEvent& Event) { return DeathEvents.Add_GetRef(Event); }
 	FLoggedRespawnEvent& AddEvent(const FLoggedRespawnEvent& Event) { return RespawnEvents.Add_GetRef(Event); }
+	FLoggedPlaneSwapEvent& AddEvent(const FLoggedPlaneSwapEvent& Event) { return PlaneSwapEvents.Add_GetRef(Event); }
 
 	//Template function for iterating over all events (of all types) in event ID order.
 	template <typename T>
@@ -229,11 +253,13 @@ public:
 		int NextHealthEventIdx = 0;
 		int NextDeathEventIdx = 0;
 		int NextRespawnEventIdx = 0;
+		int NextPlaneSwapEventIdx = 0;
 		while (BuffApplications.IsValidIndex(NextBuffApplyIdx)
 			|| BuffRemovals.IsValidIndex(NextBuffRemoveIdx)
 			|| HealthEvents.IsValidIndex(NextHealthEventIdx)
 			|| DeathEvents.IsValidIndex(NextDeathEventIdx)
 			|| RespawnEvents.IsValidIndex(NextRespawnEventIdx)
+			|| PlaneSwapEvents.IsValidIndex(NextPlaneSwapEventIdx)
 			/*OR Check all the different indexes for IsValidIndex*/)
 		{
 			NextEventType = ECombatLogEventType::None;
@@ -270,6 +296,12 @@ public:
 				NextEventID = RespawnEvents[NextRespawnEventIdx].EventID;
 				NextEventType = ECombatLogEventType::Respawn;
 			}
+			if (PlaneSwapEvents.IsValidIndex(NextPlaneSwapEventIdx)
+				&& PlaneSwapEvents[NextPlaneSwapEventIdx].EventID < NextEventID)
+			{
+				NextEventID = PlaneSwapEvents[NextPlaneSwapEventIdx].EventID;
+				NextEventType = ECombatLogEventType::PlaneSwap;
+			}
 
 			switch (NextEventType)
 			{
@@ -293,6 +325,10 @@ public:
 				Action(RespawnEvents[NextRespawnEventIdx]);
 				++NextRespawnEventIdx;
 				break;
+			case ECombatLogEventType::PlaneSwap :
+				Action(PlaneSwapEvents[NextPlaneSwapEventIdx]);
+				++NextPlaneSwapEventIdx;
+				break;
 			default :
 				break;
 			}
@@ -311,4 +347,6 @@ private:
 	TArray<FLoggedDeathEvent> DeathEvents;
 	UPROPERTY()
 	TArray<FLoggedRespawnEvent> RespawnEvents;
+	UPROPERTY()
+	TArray<FLoggedPlaneSwapEvent> PlaneSwapEvents;
 };
