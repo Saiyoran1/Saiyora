@@ -534,7 +534,8 @@ void UBuffHandler::DEBUG_DumpState(const ECombatEventDirection Direction, TArray
 {
 	const FString DirectionString = UEnum::GetDisplayValueAsText(Direction).ToString().ToUpper();
 	OutStrings.Add(FString::Printf(L"---BUFF HANDLER %s STATE DUMP START---", *DirectionString));
-	OutStrings.Add(FString::Printf(L"Handler for actor %s has %i buffs applied.", *GetOwner()->GetName(), Direction == ECombatEventDirection::Incoming ? ActiveBuffs.Num() : OutgoingBuffs.Num()));
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i buffs applied.",
+		*USaiyoraCombatLibrary::GetCombatantName(GetOwner()), Direction == ECombatEventDirection::Incoming ? ActiveBuffs.Num() : OutgoingBuffs.Num()));
 	switch (Direction)
 	{
 	case ECombatEventDirection::Incoming :
@@ -573,7 +574,7 @@ void UBuffHandler::DEBUG_DumpRestrictions(const ECombatEventDirection Direction,
 {
 	const FString DirectionString = UEnum::GetDisplayValueAsText(Direction).ToString().ToUpper();
 	OutStrings.Add(FString::Printf(L"---BUFF HANDLER %s RESTRICTION DUMP START---", *DirectionString));
-	OutStrings.Add(FString::Printf(L"Handler for actor %s has %i restrictions applied.", *GetOwner()->GetName(),
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i restrictions applied.", *USaiyoraCombatLibrary::GetCombatantName(GetOwner()),
 		Direction == ECombatEventDirection::Incoming ? IncomingBuffRestrictions.Num() : OutgoingBuffRestrictions.Num()));
 	const TArray<FBuffRestriction>& Restrictions = Direction == ECombatEventDirection::Incoming
 		? IncomingBuffRestrictions.GetRestrictionsList() : OutgoingBuffRestrictions.GetRestrictionsList();

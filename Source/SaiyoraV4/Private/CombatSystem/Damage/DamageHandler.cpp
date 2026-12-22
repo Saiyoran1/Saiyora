@@ -1070,8 +1070,8 @@ float UDamageHandler::ApplyHealthEventModifiers(const ECombatEventDirection Dire
 void UDamageHandler::DEBUG_DumpState(const ECombatEventDirection Direction, TArray<FString>& OutStrings) const
 {
 	const FString DirectionString = UEnum::GetDisplayValueAsText(Direction).ToString().ToUpper();
-	OutStrings.Add(FString::Printf(L"DAMAGE HANDLER %s STATE DUMP: LifeStatus: %s, CurrentHealth: %.2f, MaxHealth: %.2f, CurrentAbsorb: %.2f, PendingKillingBlow: %s",
-		*DirectionString, *UEnum::GetDisplayValueAsText(LifeStatus).ToString(), CurrentHealth, MaxHealth, CurrentAbsorb,
+	OutStrings.Add(FString::Printf(L"DAMAGE HANDLER %s STATE DUMP: Combatant: \"%s\", LifeStatus: %s, CurrentHealth: %.2f, MaxHealth: %.2f, CurrentAbsorb: %.2f, PendingKillingBlow: %s",
+		*DirectionString, *USaiyoraCombatLibrary::GetCombatantName(GetOwner()), *UEnum::GetDisplayValueAsText(LifeStatus).ToString(), CurrentHealth, MaxHealth, CurrentAbsorb,
 		PendingKillingBlow.Info.EventID == -1 ? TEXT("No") : *FString::FromInt(PendingKillingBlow.Info.EventID)));
 }
 
@@ -1079,7 +1079,7 @@ void UDamageHandler::DEBUG_DumpRestrictions(const ECombatEventDirection Directio
 {
 	const FString DirectionString = UEnum::GetDisplayValueAsText(Direction).ToString().ToUpper();
 	OutStrings.Add(FString::Printf(L"---DAMAGE HANDLER %s RESTRICTION DUMP START---", *DirectionString));
-	OutStrings.Add(FString::Printf(L"Handler for actor %s has %i restrictions applied.", *GetOwner()->GetName(),
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i restrictions applied.", *USaiyoraCombatLibrary::GetCombatantName(GetOwner()),
 		Direction == ECombatEventDirection::Incoming ? IncomingHealthEventRestrictions.Num() : OutgoingHealthEventRestrictions.Num()));
 	const TArray<FHealthEventRestriction>& Restrictions = Direction == ECombatEventDirection::Incoming
 		? IncomingHealthEventRestrictions.GetRestrictionsList() : OutgoingHealthEventRestrictions.GetRestrictionsList();
@@ -1094,7 +1094,7 @@ void UDamageHandler::DEBUG_DumpModifiers(const ECombatEventDirection Direction, 
 {
 	const FString DirectionString = UEnum::GetDisplayValueAsText(Direction).ToString().ToUpper();
 	OutStrings.Add(FString::Printf(L"---DAMAGE HANDLER %s MODIFIER DUMP START---", *DirectionString));
-	OutStrings.Add(FString::Printf(L"Handler for actor %s has %i modifiers applied.", *GetOwner()->GetName(),
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i modifiers applied.", *USaiyoraCombatLibrary::GetCombatantName(GetOwner()),
 		Direction == ECombatEventDirection::Incoming ? IncomingHealthEventModifiers.Num() : OutgoingHealthEventModifiers.Num()));
 	const TArray<FHealthEventModCondition>& Modifiers = Direction == ECombatEventDirection::Incoming
 		? IncomingHealthEventModifiers.GetModifierList() : OutgoingHealthEventModifiers.GetModifierList();
@@ -1108,7 +1108,8 @@ void UDamageHandler::DEBUG_DumpModifiers(const ECombatEventDirection Direction, 
 void UDamageHandler::DEBUG_DumpDeathRestrictions(TArray<FString>& OutStrings) const
 {
 	OutStrings.Add(FString::Printf(L"---DAMAGE HANDLER DEATH RESTRICTION DUMP START---"));
-	OutStrings.Add(FString::Printf(L"Handler for actor %s has %i restrictions applied.", *GetOwner()->GetName(), DeathRestrictions.Num()));
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i restrictions applied.",
+		*USaiyoraCombatLibrary::GetCombatantName(GetOwner()), DeathRestrictions.Num()));
 	for (const FDeathRestriction& Restriction : DeathRestrictions.GetRestrictionsList())
 	{
 		OutStrings.Add(USaiyoraCombatLibrary::DelegateToLogString(Restriction));

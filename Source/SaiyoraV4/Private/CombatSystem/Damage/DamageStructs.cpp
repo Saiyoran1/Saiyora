@@ -1,6 +1,7 @@
 ﻿#include "DamageStructs.h"
 #include "Buff.h"
 #include "DamageBuffFunctions.h"
+#include "SaiyoraCombatLibrary.h"
 
 #if !UE_BUILD_SHIPPING
 void FHealthEventResult::DEBUG_ToString(FString& OutString) const
@@ -86,11 +87,13 @@ void FHealthEventInfo::DEBUG_ToString(FString& OutString) const
 		EventID, *UEnum::GetDisplayValueAsText(EventType).ToString(), *UEnum::GetDisplayValueAsText(HitStyle).ToString(), *UEnum::GetDisplayValueAsText(School).ToString(), Value);
 	if (IsValid(AppliedBy))
 	{
-		OutString.Append(FString::Printf(L", AppliedBy: %s, OriginPlane: %s", *AppliedBy->GetName(), *UEnum::GetDisplayValueAsText(AppliedByPlane).ToString()));
+		OutString.Append(FString::Printf(L", AppliedBy: %s, OriginPlane: %s",
+			*USaiyoraCombatLibrary::GetCombatantName(AppliedBy), *UEnum::GetDisplayValueAsText(AppliedByPlane).ToString()));
 	}
 	if (IsValid(AppliedTo))
 	{
-		OutString.Append(FString::Printf(L", AppliedTo: %s, TargetPlane: %s", *AppliedTo->GetName(), *UEnum::GetDisplayValueAsText(AppliedToPlane).ToString()));
+		OutString.Append(FString::Printf(L", AppliedTo: %s, TargetPlane: %s",
+			*USaiyoraCombatLibrary::GetCombatantName(AppliedTo), *UEnum::GetDisplayValueAsText(AppliedToPlane).ToString()));
 	}
 	if (IsValid(Source))
 	{

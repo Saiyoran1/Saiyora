@@ -43,11 +43,13 @@ void FBuffApplyEvent::DEBUG_ToString(FString& OutString) const
 	}
 	if (IsValid(AppliedBy))
 	{
-		OutString.Append(FString::Printf(L", AppliedBy: %s, OriginPlane: %s", *AppliedBy->GetName(), *UEnum::GetDisplayValueAsText(OriginPlane).ToString()));
+		OutString.Append(FString::Printf(L", AppliedBy: %s, OriginPlane: %s",
+			*USaiyoraCombatLibrary::GetCombatantName(AppliedBy), *UEnum::GetDisplayValueAsText(OriginPlane).ToString()));
 	}
 	if (IsValid(AppliedTo))
 	{
-		OutString.Append(FString::Printf(L", AppliedTo: %s, TargetPlane: %s", *AppliedTo->GetName(), *UEnum::GetDisplayValueAsText(TargetPlane).ToString()));
+		OutString.Append(FString::Printf(L", AppliedTo: %s, TargetPlane: %s",
+			*USaiyoraCombatLibrary::GetCombatantName(AppliedTo), *UEnum::GetDisplayValueAsText(TargetPlane).ToString()));
 	}
 	if (IsValid(Source))
 	{
@@ -77,11 +79,11 @@ void FBuffRemoveEvent::DEBUG_ToString(FString& OutString) const
 		*UEnum::GetDisplayValueAsText(ExpireReason).ToString());
 	if (IsValid(AppliedBy))
 	{
-		OutString.Append(FString::Printf(L", AppliedBy: %s", *AppliedBy->GetName()));
+		OutString.Append(FString::Printf(L", AppliedBy: %s", *USaiyoraCombatLibrary::GetCombatantName(AppliedBy)));
 	}
 	if (IsValid(RemovedFrom))
 	{
-		OutString.Append(FString::Printf(L", RemovedFrom: %s", *RemovedFrom->GetName()));
+		OutString.Append(FString::Printf(L", RemovedFrom: %s", *USaiyoraCombatLibrary::GetCombatantName(RemovedFrom)));
 	}
 	if (!bResult)
 	{

@@ -311,13 +311,13 @@ bool UCombatStatusComponent::AddPlaneSwapRestriction(const FPlaneSwapRestriction
 	}
 	if (!Restriction.IsBound() || !Restriction.GetUObject()->IsA(UBuff::StaticClass()))
 	{
-		//DEBUG_LOG_BUFF_RESTRICTION_ADD_FAILED(this, Direction, Restriction, TEXT("Restriction not bound to UBuff function."));
+		DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADD_FAILED(this, Restriction, TEXT("Restriction not bound to UBuff function."));
 		return false;
 	}
 	const bool bAdded = PlaneSwapRestrictions.Add(Restriction);
 	if (bAdded)
 	{
-		//DEBUG_LOG_BUFF_RESTRICTION_ADDED(this, Direction, Restriction);
+		DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADDED(this, Restriction);
 		if (bOwnerIsPlayer)
 		{
 			RecalculatePlayerPlaneSwapInputRestricted();
@@ -325,7 +325,7 @@ bool UCombatStatusComponent::AddPlaneSwapRestriction(const FPlaneSwapRestriction
 	}
 	else
 	{
-		//DEBUG_LOG_BUFF_RESTRICTION_ADD_FAILED(this, Direction, Restriction, TEXT("Duplicate restriction in list."));
+		DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADD_FAILED(this, Restriction, TEXT("Duplicate restriction in list."));
 	}
 	return bAdded;
 }
@@ -340,7 +340,7 @@ void UCombatStatusComponent::RemovePlaneSwapRestriction(const FPlaneSwapRestrict
 	const int NumRemoved = PlaneSwapRestrictions.Remove(Restriction);
 	if (NumRemoved > 0)
 	{
-		//DEBUG_LOG_BUFF_RESTRICTION_REMOVED(this, Direction, Restriction);
+		DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVED(this, Restriction);
 		if (bOwnerIsPlayer)
 		{
 			RecalculatePlayerPlaneSwapInputRestricted();
@@ -348,7 +348,7 @@ void UCombatStatusComponent::RemovePlaneSwapRestriction(const FPlaneSwapRestrict
 	}
 	else
 	{
-		//DEBUG_LOG_BUFF_RESTRICTION_REMOVE_FAILED(this, Direction, Restriction, TEXT("Restriction not found in list."));
+		DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVE_FAILED(this, Restriction, TEXT("Restriction not found in list."));
 	}
 }
 
@@ -474,3 +474,19 @@ void UCombatStatusComponent::UpdateStencilValue()
 }
 
 #pragma endregion
+#pragma region DEBUG
+#if !UE_BUILD_SHIPPING
+
+void UCombatStatusComponent::DEBUG_DumpRestrictions(TArray<FString>& OutStrings) const
+{
+	OutStrings.Add(FString::Printf(L"---COMBAT STATUS COMPONENT PLANE SWAP RESTRICTION DUMP START---"));
+	OutStrings.Add(FString::Printf(L"Handler for combatant \"%s\" has %i restrictions applied.", *USaiyoraCombatLibrary::GetCombatantName(GetOwner()), PlaneSwapRestrictions.Num()));
+	for (const FPlaneSwapRestriction& Restriction : PlaneSwapRestrictions.GetRestrictionsList())
+	{
+		OutStrings.Add(USaiyoraCombatLibrary::DelegateToLogString(Restriction));
+	}
+	OutStrings.Add(FString::Printf(L"---COMBAT STATUS COMPONENT PLANE SWAP RESTRICTION DUMP END---"));
+}
+
+#endif
+#pragma endregion 

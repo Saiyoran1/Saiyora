@@ -249,6 +249,34 @@ struct FRotationDebugInfo;
 		CombatDebug_DA->DEBUG_LogPlaneSwapFailure(Handler, Event); \
 	}
 
+	//Debug logging for plane swap restrictions being added.
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADDED(Handler, Restriction) \
+	if (CombatDebug_DA->PlaneSwapRestrictionLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwapRestrictionAdded(Handler, Restriction); \
+	}
+
+	//Debug logging for when adding a plane swap restriction fails.
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADD_FAILED(Handler, Restriction, FailReason) \
+	if (CombatDebug_DA->PlaneSwapRestrictionLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwapRestrictionAddFailed(Handler, Restriction, FailReason); \
+	}
+
+	//Debug logging for when a plane swap restriction is removed.
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVED(Handler, Restriction) \
+	if (CombatDebug_DA->PlaneSwapRestrictionLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwapRestrictionRemoved(Handler, Restriction); \
+	}
+
+	//Debug logging for when removing a plane swap restriction fails.
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVE_FAILED(Handler, Restriction, FailReason) \
+	if (CombatDebug_DA->PlaneSwapRestrictionLoggingVerbosity != EDebugLogVerbosity::Off) \
+	{ \
+		CombatDebug_DA->DEBUG_LogPlaneSwapRestrictionRemoveFailed(Handler, Restriction, FailReason); \
+	}
+
 #pragma endregion 
 
 #else /* Define all debug logging macros to nothing to compile them out of shipping builds. */
@@ -287,6 +315,10 @@ struct FRotationDebugInfo;
 
 	#define DEBUG_LOG_PLANE_SWAP(Handler, Event)
 	#define DEBUG_LOG_PLANE_SWAP_FAIL(Handler, Event)
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADDED(Handler, Restriction)
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_ADD_FAILED(Handler, Restriction, FailReason)
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVED(Handler, Restriction)
+	#define DEBUG_LOG_PLANE_SWAP_RESTRICTION_REMOVE_FAILED(Handler, Restriction, FailReason)
 
 #endif
 #pragma endregion 
@@ -396,11 +428,17 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Plane Swapping")
 	EDebugLogVerbosity PlaneLoggingVerbosity = EDebugLogVerbosity::Off;
+	UPROPERTY(EditAnywhere, Category = "Plane Swapping")
+	EDebugLogVerbosity PlaneSwapRestrictionLoggingVerbosity = EDebugLogVerbosity::Off;
 
 #if !UE_BUILD_SHIPPING
 
 	void DEBUG_LogPlaneSwap(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const;
 	void DEBUG_LogPlaneSwapFailure(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const;
+	void DEBUG_LogPlaneSwapRestrictionAdded(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction) const;
+	void DEBUG_LogPlaneSwapRestrictionAddFailed(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction, const FString& FailReason) const;
+	void DEBUG_LogPlaneSwapRestrictionRemoved(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction) const;
+	void DEBUG_LogPlaneSwapRestrictionRemoveFailed(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction, const FString& FailReason) const;
 
 #endif
 #pragma endregion 

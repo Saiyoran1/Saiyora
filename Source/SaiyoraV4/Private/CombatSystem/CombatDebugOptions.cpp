@@ -52,7 +52,7 @@ static FAutoConsoleCommandWithWorld KillSelf
 void UCombatDebugOptions::LogAbilityEvent(const AActor* Actor, const FAbilityEvent& Event)
 {
 	FString LogString = FString::Printf(TEXT("%s: Ability %s cast result was %s. "),
-		IsValid(Actor) ? *Actor->GetName() : TEXT("null"), IsValid(Event.Ability) ? *Event.Ability->GetName() : TEXT("null"), *UEnum::GetDisplayValueAsText(Event.ActionTaken).ToString());
+		*USaiyoraCombatLibrary::GetCombatantName(Actor), IsValid(Event.Ability) ? *Event.Ability->GetName() : TEXT("null"), *UEnum::GetDisplayValueAsText(Event.ActionTaken).ToString());
 	
 	if (Event.FailReasons.Num() > 0)
 	{
@@ -298,7 +298,7 @@ void UCombatDebugOptions::DEBUG_LogBuffRemoveFailure(const UBuffHandler* Applied
 
 void UCombatDebugOptions::DEBUG_LogBuffRestrictionAdded(const UBuffHandler* AppliedToHandler, const ECombatEventDirection Direction, const FBuffRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction Added to handler for %s: %s"),
+	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction Added to handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
@@ -317,7 +317,7 @@ void UCombatDebugOptions::DEBUG_LogBuffRestrictionAdded(const UBuffHandler* Appl
 void UCombatDebugOptions::DEBUG_LogBuffRestrictionAddFailed(const UBuffHandler* AppliedToHandler, const ECombatEventDirection Direction,
 	const FBuffRestriction& Restriction, const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction FAILED to Add to handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction FAILED to Add to handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
@@ -336,7 +336,7 @@ void UCombatDebugOptions::DEBUG_LogBuffRestrictionAddFailed(const UBuffHandler* 
 
 void UCombatDebugOptions::DEBUG_LogBuffRestrictionRemoved(const UBuffHandler* AppliedToHandler, const ECombatEventDirection Direction, const FBuffRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction Removed from handler for %s: %s"),
+	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction Removed from handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
@@ -355,7 +355,7 @@ void UCombatDebugOptions::DEBUG_LogBuffRestrictionRemoved(const UBuffHandler* Ap
 void UCombatDebugOptions::DEBUG_LogBuffRestrictionRemoveFailed(const UBuffHandler* AppliedToHandler, const ECombatEventDirection Direction,
 	const FBuffRestriction& Restriction, const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction FAILED to Remove from handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraBuffs, Log, TEXT("%s Buff Restriction FAILED to Remove from handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
@@ -508,7 +508,7 @@ void UCombatDebugOptions::DEBUG_LogResurrectionRemoved(const UDamageHandler* Han
 
 void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionAdded(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction added to handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction added to handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
@@ -527,7 +527,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionAdded(const UDamageHand
 void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionAddFailed(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction,
 	const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction FAILED to add to handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction FAILED to add to handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
@@ -546,7 +546,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionAddFailed(const UDamage
 
 void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionRemoved(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction removed from handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction removed from handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
@@ -565,7 +565,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionRemoved(const UDamageHa
 void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionRemoveFailed(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction,
 	const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction FAILED to remove from handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Restriction FAILED to remove from handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
@@ -584,7 +584,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventRestrictionRemoveFailed(const UDam
 
 void UCombatDebugOptions::DEBUG_LogHealthEventModifierAdded(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier added to handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier added to handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Modifier));
@@ -603,7 +603,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventModifierAdded(const UDamageHandler
 void UCombatDebugOptions::DEBUG_LogHealthEventModifierAddFailed(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier,
 	const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier FAILED to add to handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier FAILED to add to handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Modifier),
@@ -622,7 +622,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventModifierAddFailed(const UDamageHan
 
 void UCombatDebugOptions::DEBUG_LogHealthEventModifierRemoved(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier removed from handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier removed from handler for combatant \"%s\": %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Modifier));
@@ -641,7 +641,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventModifierRemoved(const UDamageHandl
 void UCombatDebugOptions::DEBUG_LogHealthEventModifierRemoveFailed(const UDamageHandler* AppliedToHandler, const ECombatEventDirection Direction, const FHealthEventModCondition& Modifier,
 	const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier FAILED to remove from handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("%s HealthEvent Modifier FAILED to remove from handler for combatant \"%s\": %s, FailReason: %s"),
 		*UEnum::GetDisplayValueAsText(Direction).ToString(),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Modifier),
@@ -660,7 +660,7 @@ void UCombatDebugOptions::DEBUG_LogHealthEventModifierRemoveFailed(const UDamage
 
 void UCombatDebugOptions::DEBUG_LogDeathRestrictionAdded(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction added to handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction added to handler for combatant \"%s\": %s"),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
 	//Optionally dump the whole restrictions list on the handler.
@@ -677,7 +677,7 @@ void UCombatDebugOptions::DEBUG_LogDeathRestrictionAdded(const UDamageHandler* A
 
 void UCombatDebugOptions::DEBUG_LogDeathRestrictionAddFailed(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction, const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction FAILED to add to handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction FAILED to add to handler for combatant \"%s\": %s, FailReason: %s"),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
 		*FailReason);
@@ -695,7 +695,7 @@ void UCombatDebugOptions::DEBUG_LogDeathRestrictionAddFailed(const UDamageHandle
 
 void UCombatDebugOptions::DEBUG_LogDeathRestrictionRemoved(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction removed from handler for %s: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction removed from handler for combatant \"%s\": %s"),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
 	//Optionally dump the whole restrictions list on the handler.
@@ -712,7 +712,7 @@ void UCombatDebugOptions::DEBUG_LogDeathRestrictionRemoved(const UDamageHandler*
 
 void UCombatDebugOptions::DEBUG_LogDeathRestrictionRemoveFailed(const UDamageHandler* AppliedToHandler, const FDeathRestriction& Restriction, const FString& FailReason) const
 {
-	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction FAILED to remove from handler for %s: %s, FailReason: %s"),
+	UE_LOG(LogSaiyoraHealth, Log, TEXT("Death Restriction FAILED to remove from handler for combatant \"%s\": %s, FailReason: %s"),
 		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
 		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
 		*FailReason);
@@ -735,21 +735,85 @@ void UCombatDebugOptions::DEBUG_LogPlaneSwap(const UCombatStatusComponent* Handl
 {
 	FString EventString;
 	Event.DEBUG_ToString(EventString);
-	UE_LOG(LogSaiyoraPlane, Log, TEXT("Plane Swap Event: %s"), *EventString);
-	if (PlaneLoggingVerbosity == EDebugLogVerbosity::FullDump)
-	{
-		
-	}
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("Plane Swap Event for combatant \"%s\": %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(Handler->GetOwner()), *EventString);
 }
 
 void UCombatDebugOptions::DEBUG_LogPlaneSwapFailure(const UCombatStatusComponent* Handler, const FPlaneSwapEvent& Event) const
 {
 	FString EventString;
 	Event.DEBUG_ToString(EventString);
-	UE_LOG(LogSaiyoraPlane, Log, TEXT("FAILED Plane Swap Event: %s"), *EventString);
-	if (PlaneLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("FAILED Plane Swap Event for combatant \"%s\": %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(Handler->GetOwner()), *EventString);
+}
+
+void UCombatDebugOptions::DEBUG_LogPlaneSwapRestrictionAdded(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction) const
+{
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("PlaneSwap Restriction added to handler for combatant \"%s\": %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
+		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
+	//Optionally dump the whole restrictions list on the handler.
+	if (PlaneSwapRestrictionLoggingVerbosity == EDebugLogVerbosity::FullDump)
 	{
-		
+		TArray<FString> Dump;
+		AppliedToHandler->DEBUG_DumpRestrictions(Dump);
+		for (const FString& DumpString : Dump)
+		{
+			UE_LOG(LogSaiyoraPlane, Log, TEXT("%s"), *DumpString);
+		}
+	}
+}
+
+void UCombatDebugOptions::DEBUG_LogPlaneSwapRestrictionAddFailed(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction, const FString& FailReason) const
+{
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("PlaneSwap Restriction FAILED to add to handler for combatant \"%s\": %s, FailReason: %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
+		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
+		*FailReason);
+	//Optionally dump the whole restrictions list on the handler.
+	if (PlaneSwapRestrictionLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	{
+		TArray<FString> Dump;
+		AppliedToHandler->DEBUG_DumpRestrictions(Dump);
+		for (const FString& DumpString : Dump)
+		{
+			UE_LOG(LogSaiyoraPlane, Log, TEXT("%s"), *DumpString);
+		}
+	}
+}
+
+void UCombatDebugOptions::DEBUG_LogPlaneSwapRestrictionRemoved(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction) const
+{
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("PlaneSwap Restriction removed from handler for combatant \"%s\": %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
+		*USaiyoraCombatLibrary::DelegateToLogString(Restriction));
+	//Optionally dump the whole restrictions list on the handler.
+	if (PlaneSwapRestrictionLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	{
+		TArray<FString> Dump;
+		AppliedToHandler->DEBUG_DumpRestrictions(Dump);
+		for (const FString& DumpString : Dump)
+		{
+			UE_LOG(LogSaiyoraPlane, Log, TEXT("%s"), *DumpString);
+		}
+	}
+}
+
+void UCombatDebugOptions::DEBUG_LogPlaneSwapRestrictionRemoveFailed(const UCombatStatusComponent* AppliedToHandler, const FPlaneSwapRestriction& Restriction, const FString& FailReason) const
+{
+	UE_LOG(LogSaiyoraPlane, Log, TEXT("PlaneSwap Restriction FAILED to remove from handler for combatant \"%s\": %s, FailReason: %s"),
+		*USaiyoraCombatLibrary::GetCombatantName(AppliedToHandler->GetOwner()),
+		*USaiyoraCombatLibrary::DelegateToLogString(Restriction),
+		*FailReason);
+	//Optionally dump the whole restrictions list on the handler.
+	if (PlaneSwapRestrictionLoggingVerbosity == EDebugLogVerbosity::FullDump)
+	{
+		TArray<FString> Dump;
+		AppliedToHandler->DEBUG_DumpRestrictions(Dump);
+		for (const FString& DumpString : Dump)
+		{
+			UE_LOG(LogSaiyoraPlane, Log, TEXT("%s"), *DumpString);
+		}
 	}
 }
 

@@ -193,5 +193,14 @@ private:
 	UFUNCTION()
 	void OnLocalPlayerPlaneSwap(UCombatStatusComponent* Handler) { UpdateOwnerCustomRendering(); }
 
+#pragma endregion
+#pragma region DEBUG
+#if !UE_BUILD_SHIPPING
+
+public:
+
+	void DEBUG_DumpRestrictions(TArray<FString>& OutStrings) const;
+
+#endif
 #pragma endregion 
 };
