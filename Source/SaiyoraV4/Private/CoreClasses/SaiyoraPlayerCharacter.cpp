@@ -1,6 +1,5 @@
 #include "CoreClasses/SaiyoraPlayerCharacter.h"
 #include "AbilityFunctionLibrary.h"
-#include "Buff.h"
 #include "BuffHandler.h"
 #include "CrowdControlHandler.h"
 #include "DamageHandler.h"
@@ -596,7 +595,7 @@ void ASaiyoraPlayerCharacter::InputPlaneSwap()
 
 void ASaiyoraPlayerCharacter::Server_PlaneSwapInput_Implementation()
 {
-	if (!IsValid(CombatStatusComponent))
+	if (!IsValid(CombatStatusComponent) || IsOverlappingXPlaneGeometry())
 	{
 		//TODO: Failure RPC? Misprediction handling?
 		return;
