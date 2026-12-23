@@ -272,12 +272,11 @@ void UCombatGroup::OnCombatantOutgoingHealthEvent(const FHealthEvent& Event)
 	}
 }
 
-void UCombatGroup::OnCombatantLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UCombatGroup::OnCombatantLifeStatusChanged(UDamageHandler* Handler)
 {
-	if (NewStatus != ELifeStatus::Alive && IsValid(Actor)
-		&& Actor->Implements<USaiyoraCombatInterface>())
+	if (Handler->GetLifeStatus() != ELifeStatus::Alive)
 	{
-		UThreatHandler* Combatant = ISaiyoraCombatInterface::Execute_GetThreatHandler(Actor);
+		UThreatHandler* Combatant = ISaiyoraCombatInterface::Execute_GetThreatHandler(Handler->GetOwner());
 		if (IsValid(Combatant))
 		{
 			RemoveCombatant(Combatant);

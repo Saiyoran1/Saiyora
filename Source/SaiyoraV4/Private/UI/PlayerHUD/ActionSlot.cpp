@@ -170,15 +170,14 @@ void UActionSlot::UpdateAbilityInstance(UCombatAbility* NewAbility)
 	if (IsValid(AssociatedAbility))
 	{
 		AssociatedAbility->OnChargesChanged.AddDynamic(this, &UActionSlot::OnChargesChanged);
-		OnChargesChanged(AssociatedAbility, 0, AssociatedAbility->GetCurrentCharges());
+		OnChargesChanged(AssociatedAbility);
 		AssociatedAbility->OnCastableChanged.AddDynamic(this, &UActionSlot::OnCastableChanged);
-		TArray<ECastFailReason> FailReasons;
-		OnCastableChanged(AssociatedAbility, AssociatedAbility->IsCastable(FailReasons), FailReasons);
+		OnCastableChanged(AssociatedAbility);
 	}
 	else
 	{
-		OnChargesChanged(nullptr, 0, 0);
-		OnCastableChanged(nullptr, false, TArray<ECastFailReason>());
+		OnChargesChanged(nullptr);
+		OnCastableChanged(nullptr);
 		if (IsValid(CooldownText) && CooldownText->GetVisibility() != ESlateVisibility::Collapsed)
 		{
 			CooldownText->SetVisibility(ESlateVisibility::Collapsed);
@@ -187,17 +186,17 @@ void UActionSlot::UpdateAbilityInstance(UCombatAbility* NewAbility)
 	}
 }
 
-void UActionSlot::OnChargesChanged(UCombatAbility* Ability, const int32 PreviousCharges, const int32 NewCharges)
+void UActionSlot::OnChargesChanged(UCombatAbility* Ability)
 {
 	if (IsValid(ChargesText))
 	{
-		if (NewCharges > 1)
+		if (IsValid(Ability) && Ability->GetCurrentCharges() > 1)
 		{
 			if (ChargesText->GetVisibility() != ESlateVisibility::HitTestInvisible)
 			{
 				ChargesText->SetVisibility(ESlateVisibility::HitTestInvisible);
 			}
-			ChargesText->SetText(FText::FromString(FString::FromInt(NewCharges)));
+			ChargesText->SetText(FText::FromString(FString::FromInt(Ability->GetCurrentCharges())));
 		}
 		else if (ChargesText->GetVisibility() != ESlateVisibility::Collapsed)
 		{
@@ -206,8 +205,10 @@ void UActionSlot::OnChargesChanged(UCombatAbility* Ability, const int32 Previous
 	}
 }
 
-void UActionSlot::OnCastableChanged(UCombatAbility* Ability, const bool bCastable, const TArray<ECastFailReason>& FailReasons)
+void UActionSlot::OnCastableChanged(UCombatAbility* Ability)
 {
+	TArray<ECastFailReason> FailReasons;
+	const bool bCastable = IsValid(Ability) && Ability->IsCastable(FailReasons);
 	//Change keybind text color only if there is a restriction preventing ability use, like crowd control, resource costs, or the actual ability restrictions.
 	bool bDisplayCastable = bCastable;
 	if (!bCastable)

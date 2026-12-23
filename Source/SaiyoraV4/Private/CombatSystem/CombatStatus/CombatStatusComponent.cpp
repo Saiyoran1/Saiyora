@@ -169,7 +169,7 @@ void UCombatStatusComponent::SetupNameWidget(const ASaiyoraPlayerCharacter* Loca
 			if (GetCurrentFaction() != EFaction::Friendly && IsValid(ThreatHandlerRef))
 			{
 				ThreatHandlerRef->OnCombatChanged.AddDynamic(this, &UCombatStatusComponent::OnCombatChanged);
-				OnCombatChanged(ThreatHandlerRef, ThreatHandlerRef->IsInCombat());
+				OnCombatChanged(ThreatHandlerRef);
 			}
 		}
 		FName SocketName = NAME_None;
@@ -182,14 +182,14 @@ void UCombatStatusComponent::SetupNameWidget(const ASaiyoraPlayerCharacter* Loca
 	}
 }
 
-void UCombatStatusComponent::OnCombatChanged(UThreatHandler* Combatant, const bool bNewCombat)
+void UCombatStatusComponent::OnCombatChanged(UThreatHandler* Combatant)
 {
 	//Hide the name widget while in combat, show it outside of combat.
 	if (!IsValid(GetWidget()))
 	{
 		return;
 	}
-	if (bNewCombat)
+	if (Combatant->IsInCombat())
 	{
 		GetWidget()->SetVisibility(ESlateVisibility::Collapsed);
 	}

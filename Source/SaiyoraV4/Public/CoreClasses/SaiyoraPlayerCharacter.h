@@ -138,7 +138,7 @@ private:
 
 	//Callback on life status change to apply a post process effect, modify camera behavior, and change input mode.
 	UFUNCTION()
-	void UpdateControlsOnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void UpdateControlsOnLifeStatusChanged(UDamageHandler* Handler);
 
 #pragma endregion 
 #pragma region Saiyora Combat Interface
@@ -270,9 +270,9 @@ private:
 	
 	static constexpr float AbilityQueueWindow = 0.2f;
 	UFUNCTION()
-	void UpdateQueueOnGlobalEnd(const FGlobalCooldown& OldGlobalCooldown, const FGlobalCooldown& NewGlobalCooldown);
+	void UpdateQueueOnGlobalEnd(UAbilityComponent* Handler);
 	UFUNCTION()
-	void UpdateQueueOnCastEnd(const FCastingState& OldState, const FCastingState& NewState);
+	void UpdateQueueOnCastEnd(UAbilityComponent* Handler);
 	UFUNCTION()
 	void ClearQueueAndAutoFireOnPlaneSwap(UCombatStatusComponent* Handler);
 	UFUNCTION()

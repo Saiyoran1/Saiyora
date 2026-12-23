@@ -75,7 +75,7 @@ private:
 	UThreatHandler* ThreatHandlerRef = nullptr;
 	//Callback from the ThreatHandler, hides the name widget when entering combat and shows it again when leaving.
 	UFUNCTION()
-	void OnCombatChanged(UThreatHandler* Combatant, const bool bNewCombat);
+	void OnCombatChanged(UThreatHandler* Combatant);
 
 #pragma endregion 
 #pragma region Plane

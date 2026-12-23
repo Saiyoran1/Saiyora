@@ -327,9 +327,9 @@ void UPendingResurrectionFunction::OnResDecisionMade(const bool bAccepted)
 	}
 }
 
-void UPendingResurrectionFunction::OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UPendingResurrectionFunction::OnLifeStatusChanged(UDamageHandler* Handler)
 {
-	if (NewStatus == ELifeStatus::Alive)
+	if (Handler->GetLifeStatus() == ELifeStatus::Alive)
 	{
 		GetOwningBuff()->GetHandler()->RemoveBuff(GetOwningBuff(), EBuffExpireReason::Absolute);
 	}

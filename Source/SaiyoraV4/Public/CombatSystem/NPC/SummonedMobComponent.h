@@ -32,7 +32,7 @@ private:
 	UDamageHandler* SpawningActorDamageHandler;
 
 	UFUNCTION()
-	void OnSpawnerLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void OnSpawnerLifeStatusChanged(UDamageHandler* Handler);
 	UFUNCTION()
 	void OnCombatBehaviorChanged(const ENPCCombatBehavior PreviousStatus, const ENPCCombatBehavior NewStatus);
 };

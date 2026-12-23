@@ -66,15 +66,14 @@ void UHealthBar::InitHealthBar(UPlayerHUD* OwningHUD, ASaiyoraPlayerCharacter* O
 		OwnerDamageHandler->OnMaxHealthChanged.AddDynamic(this, &UHealthBar::UpdateHealth);
 		OwnerDamageHandler->OnAbsorbChanged.AddDynamic(this, &UHealthBar::UpdateHealth);
 		OwnerDamageHandler->OnLifeStatusChanged.AddDynamic(this, &UHealthBar::UpdateLifeStatus);
-		UpdateLifeStatus(OwnerDamageHandler->GetOwner(), ELifeStatus::Invalid, OwnerDamageHandler->GetLifeStatus());
+		UpdateLifeStatus(OwnerDamageHandler);
 	}
 	OwnerHUD->OnExtraInfoToggled.AddDynamic(this, &UHealthBar::ToggleExtraInfo);
 	ToggleExtraInfo(OwnerHUD->IsExtraInfoToggled());
 }
 
-void UHealthBar::UpdateHealth(AActor* Actor, const float PreviousHealth, const float NewHealth)
+void UHealthBar::UpdateHealth(UDamageHandler* Handler)
 {
-	//This function is called when health, max health, or absorb changes, so we just ignore the parameters and query them from the damage handler.
 	if (!IsValid(OwnerDamageHandler) || OwnerDamageHandler->GetLifeStatus() != ELifeStatus::Alive)
 	{
 		return;
@@ -113,16 +112,12 @@ void UHealthBar::UpdateHealth(AActor* Actor, const float PreviousHealth, const f
 	}
 }
 
-void UHealthBar::UpdateLifeStatus(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UHealthBar::UpdateLifeStatus(UDamageHandler* Handler)
 {
-	if (!IsValid(OwnerDamageHandler))
-	{
-		return;
-	}
-	switch (NewStatus)
+	switch (Handler->GetLifeStatus())
 	{
 	case ELifeStatus::Alive :
-		UpdateHealth();
+		UpdateHealth(Handler);
 		break;
 	default :
 		HealthBar->SetPercent(0.0f);
@@ -140,7 +135,7 @@ void UHealthBar::ToggleExtraInfo(const bool bShowExtraInfo)
 	if (bShowExtraInfo != bShowingExtraInfo)
 	{
 		bShowingExtraInfo = bShowExtraInfo;
-		UpdateHealth();
+		UpdateHealth(OwnerDamageHandler);
 	}
 }
 

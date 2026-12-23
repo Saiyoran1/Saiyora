@@ -471,13 +471,13 @@ void UThreatHandler::UpdateTarget()
 	}
 	if (CurrentTarget != Previous)
 	{
-		OnTargetChanged.Broadcast(Previous, CurrentTarget);
+		OnTargetChanged.Broadcast(this);
 	}
 }
 
 void UThreatHandler::OnRep_bInCombat()
 {
-	OnCombatChanged.Broadcast(this, bInCombat);
+	OnCombatChanged.Broadcast(this);
 	NotifyLocalPlayerOfCombatChange();
 }
 
@@ -494,11 +494,6 @@ void UThreatHandler::NotifyLocalPlayerOfCombatChange()
 			LocalPlayer->NotifyEnemyCombatChanged(GetOwner(), bInCombat);
 		}
 	}
-}
-
-void UThreatHandler::OnRep_CurrentTarget(AActor* PreviousTarget)
-{
-	OnTargetChanged.Broadcast(PreviousTarget, CurrentTarget);
 }
 
 #pragma endregion 
@@ -947,7 +942,7 @@ void UThreatHandler::NotifyOfCombat(UCombatGroup* Group)
 			bInCombat = false;
 			CombatStartTime = 0.0f;
 			ClearThreatTable();
-			OnCombatChanged.Broadcast(this, false);
+			OnCombatChanged.Broadcast(this);
 			NotifyLocalPlayerOfCombatChange();
 		}
 		return;
@@ -957,7 +952,7 @@ void UThreatHandler::NotifyOfCombat(UCombatGroup* Group)
 	{
 		bInCombat = true;
 		CombatStartTime = GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
-		OnCombatChanged.Broadcast(this, true);
+		OnCombatChanged.Broadcast(this);
 		NotifyLocalPlayerOfCombatChange();
 	}
 }

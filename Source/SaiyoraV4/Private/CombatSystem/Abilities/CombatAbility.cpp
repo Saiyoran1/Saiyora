@@ -214,7 +214,7 @@ void UCombatAbility::ModifyCurrentCharges(const int32 Charges, const EChargeModi
         {
             StartCooldown();
         }
-        OnChargesChanged.Broadcast(this, PreviousCharges, AbilityCooldown.CurrentCharges);
+        OnChargesChanged.Broadcast(this);
     }
 }
 
@@ -242,7 +242,7 @@ void UCombatAbility::CommitCharges(const int32 PredictionID)
     if (PreviousCharges != AbilityCooldown.CurrentCharges)
     {
         UpdateCastable();
-        OnChargesChanged.Broadcast(this, PreviousCharges, AbilityCooldown.CurrentCharges);
+        OnChargesChanged.Broadcast(this);
     }
 }
 
@@ -276,7 +276,7 @@ void UCombatAbility::CompleteCooldown()
     if (PreviousCharges != AbilityCooldown.CurrentCharges)
     {
         UpdateCastable();
-        OnChargesChanged.Broadcast(this, PreviousCharges, AbilityCooldown.CurrentCharges);
+        OnChargesChanged.Broadcast(this);
     }
     if (AbilityCooldown.CurrentCharges < AbilityCooldown.MaxCharges)
     {
@@ -333,7 +333,7 @@ void UCombatAbility::OnRep_AbilityCooldown(FAbilityCooldown const& PreviousState
     if (PreviousState.CurrentCharges != AbilityCooldown.CurrentCharges)
     {
         UpdateCastable();
-        OnChargesChanged.Broadcast(this, PreviousState.CurrentCharges, AbilityCooldown.CurrentCharges);
+        OnChargesChanged.Broadcast(this);
     }
 }
 
@@ -637,7 +637,7 @@ void UCombatAbility::UpdatePredictionFromServer(const FServerAbilityResult& Resu
         if (PreviousCharges != AbilityCooldown.CurrentCharges)
         {
             UpdateCastable();
-            OnChargesChanged.Broadcast(this, PreviousCharges, AbilityCooldown.CurrentCharges);
+            OnChargesChanged.Broadcast(this);
         }
     }
     if (!Result.bSuccess)
@@ -789,7 +789,7 @@ void UCombatAbility::OnMaxChargesUpdated(const int32 OldValue, const int32 NewVa
     if (PreviousCharges != AbilityCooldown.CurrentCharges)
     {
         UpdateCastable();
-        OnChargesChanged.Broadcast(this, PreviousCharges, AbilityCooldown.CurrentCharges);
+        OnChargesChanged.Broadcast(this);
     }
 }
 
@@ -957,7 +957,7 @@ void UCombatAbility::UpdateCastable()
     
     if (PreviousFailReasons != CastFailReasons)
     {
-        OnCastableChanged.Broadcast(this, CastFailReasons.Num() == 0, CastFailReasons);
+        OnCastableChanged.Broadcast(this);
     }
 }
 

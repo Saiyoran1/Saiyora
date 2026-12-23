@@ -241,7 +241,7 @@ private:
 	virtual float GetMaxAcceleration() const override;
 	virtual float GetMaxSpeed() const override;
 	UFUNCTION()
-	void StopMotionOnOwnerDeath(AActor* Target, const ELifeStatus Previous, const ELifeStatus New);
+	void StopMotionOnOwnerDeath(UDamageHandler* Handler);
 	UFUNCTION()
 	void StopMotionOnRooted(const FCrowdControlStatus& New);
 	UFUNCTION()

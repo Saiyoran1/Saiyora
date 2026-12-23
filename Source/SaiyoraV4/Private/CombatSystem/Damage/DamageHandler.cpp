@@ -84,7 +84,7 @@ void UDamageHandler::BeginPlay()
 			NPCComponentRef->OnCombatBehaviorChanged.AddDynamic(this, &UDamageHandler::OnCombatBehaviorChanged);
 		}
 		LifeStatus = ELifeStatus::Alive;
-		OnLifeStatusChanged.Broadcast(GetOwner(), ELifeStatus::Invalid, LifeStatus);
+		OnLifeStatusChanged.Broadcast(this);
 	}
 }
 
@@ -144,14 +144,14 @@ void UDamageHandler::UpdateMaxHealth(const float NewMaxHealth)
 		
 		DEBUG_LOG_MAX_HEALTH_UPDATE(this, PreviousMaxHealth, MaxHealth, PreviousHealth, CurrentHealth, PreviousAbsorb, CurrentAbsorb);
 
-		OnMaxHealthChanged.Broadcast(GetOwner(), PreviousMaxHealth, MaxHealth);
+		OnMaxHealthChanged.Broadcast(this);
 		if (CurrentHealth != PreviousHealth)
 		{
-			OnHealthChanged.Broadcast(GetOwner(), PreviousHealth, CurrentHealth);
+			OnHealthChanged.Broadcast(this);
 		}
 		if (CurrentAbsorb != PreviousAbsorb)
 		{
-			OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
+			OnAbsorbChanged.Broadcast(this);
 		}
 		//Remove any absorb buffs that were depleted by a reduction in max health.
 		CleanupDepletedAbsorbs(DepletedAbsorbs);
@@ -164,16 +164,6 @@ void UDamageHandler::ReactToMaxHealthStat(const FGameplayTag StatTag, const floa
 	{
 		UpdateMaxHealth(NewValue);
 	}
-}
-
-void UDamageHandler::OnRep_CurrentHealth(const float PreviousValue)
-{
-	OnHealthChanged.Broadcast(GetOwner(), PreviousValue, CurrentHealth);
-}
-
-void UDamageHandler::OnRep_MaxHealth(const float PreviousValue)
-{
-	OnMaxHealthChanged.Broadcast(GetOwner(), PreviousValue, MaxHealth);
 }
 
 #pragma endregion
@@ -208,18 +198,16 @@ void UDamageHandler::Die(const int KillingBlowEventID, const int KillingBlowLogI
 	}
 	if (CurrentHealth != 0.0f)
 	{
-		const float PreviousHealth = CurrentHealth;
 		CurrentHealth = 0.0f;
-		OnHealthChanged.Broadcast(GetOwner(), PreviousHealth, CurrentHealth);
+		OnHealthChanged.Broadcast(this);
 	}
 	//Update life status.
-	const ELifeStatus PreviousStatus = LifeStatus;
 	LifeStatus = ELifeStatus::Dead;
 	
 	DEBUG_LOG_DEATH(this, KillingBlowEventID, bWasPendingKillingBlow);
 	GameStateRef->GetCombatLog()->LogDeathEvent(this, KillingBlowLogID);
 	
-	OnLifeStatusChanged.Broadcast(GetOwner(), PreviousStatus, LifeStatus);
+	OnLifeStatusChanged.Broadcast(this);
 	//Alert the gamestate of our death to add kill count, mark a dead boss, or add to the death penalty timer.
 	if (ADungeonGameState* DungeonGameState = Cast<ADungeonGameState>(GameStateRef))
 	{
@@ -274,15 +262,15 @@ bool UDamageHandler::RespawnActor_Internal(const bool bForceRespawnLocation, con
 	{
 		GetOwner()->SetActorLocation(bForceRespawnLocation ? OverrideRespawnLocation : RespawnLocation);
 	}
-	const ELifeStatus PreviousStatus = LifeStatus;
+
 	LifeStatus = ELifeStatus::Alive;
 	CurrentHealth = FMath::Clamp(MaxHealth * (bForceHealthPercentage ? FMath::Clamp(OverrideHealthPercentage, 0.0f, 1.0f) : 1.0f), 1.0f, MaxHealth);
 	
 	DEBUG_LOG_RESPAWN(this, Resurrection);
 	GameStateRef->GetCombatLog()->LogRespawnEvent(this, Resurrection);
 	
-	OnHealthChanged.Broadcast(GetOwner(), 0.0f, CurrentHealth);
-	OnLifeStatusChanged.Broadcast(GetOwner(), PreviousStatus, ELifeStatus::Alive);
+	OnHealthChanged.Broadcast(this);
+	OnLifeStatusChanged.Broadcast(this);
 	return true;
 }
 
@@ -694,11 +682,11 @@ FHealthEvent UDamageHandler::ApplyHealthEvent_Internal(const EHealthEventType Ev
 
 	if (CurrentAbsorb != PreviousAbsorb)
 	{
-		OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
+		OnAbsorbChanged.Broadcast(this);
 	}
 	if (CurrentHealth != PreviousHealth)
 	{
-		OnHealthChanged.Broadcast(GetOwner(), PreviousHealth, CurrentHealth);
+		OnHealthChanged.Broadcast(this);
 	}
 	OnIncomingHealthEvent.Broadcast(HealthEvent);
 	
@@ -741,10 +729,6 @@ void UDamageHandler::NotifyOfOutgoingHealthEvent(const FHealthEvent& HealthEvent
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		OnOutgoingHealthEvent.Broadcast(HealthEvent);
-		if (HealthEvent.Result.bKillingBlow)
-		{
-			OnKillingBlow.Broadcast(HealthEvent);
-		}
 		if (IsValid(OwnerAsPawn) && !OwnerAsPawn->IsLocallyControlled())
 		{
 			ClientNotifyOfOutgoingHealthEvent(HealthEvent);
@@ -755,10 +739,6 @@ void UDamageHandler::NotifyOfOutgoingHealthEvent(const FHealthEvent& HealthEvent
 void UDamageHandler::ClientNotifyOfOutgoingHealthEvent_Implementation(const FHealthEvent& HealthEvent)
 {
 	OnOutgoingHealthEvent.Broadcast(HealthEvent);
-	if (HealthEvent.Result.bKillingBlow)
-	{
-		OnKillingBlow.Broadcast(HealthEvent);
-	}
 }
 
 void UDamageHandler::ClientNotifyOfIncomingHealthEvent_Implementation(const FHealthEvent& HealthEvent)
@@ -806,7 +786,7 @@ void UDamageHandler::RemoveAbsorb(const UBuff* Source)
 		RecalculateAbsorbValue();
 		if (CurrentAbsorb != PreviousAbsorb)
 		{
-			OnAbsorbChanged.Broadcast(GetOwner(), PreviousAbsorb, CurrentAbsorb);
+			OnAbsorbChanged.Broadcast(this);
 		}
 	}
 }

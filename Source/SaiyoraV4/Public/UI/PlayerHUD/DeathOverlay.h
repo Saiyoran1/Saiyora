@@ -58,7 +58,7 @@ private:
 	AActor* ResurrectionLocationIndicator;
 
 	UFUNCTION()
-	void OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void OnLifeStatusChanged(UDamageHandler* Handler);
 	UFUNCTION()
 	void OnResurrectionListChanged(const TArray<FPendingResurrection>& PendingResurrections) { bQueuedNeedsUpdate = true; }
 

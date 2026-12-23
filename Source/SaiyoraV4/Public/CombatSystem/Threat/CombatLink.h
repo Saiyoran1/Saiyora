@@ -37,7 +37,7 @@ private:
 	UPROPERTY()
 	TMap<UThreatHandler*, bool> ThreatHandlers;
 	UFUNCTION()
-	void OnActorCombat(UThreatHandler* Handler, const bool bInCombat);
+	void OnActorCombat(UThreatHandler* Handler);
 	
 #pragma endregion 
 #pragma region Group Patrol

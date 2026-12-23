@@ -39,15 +39,12 @@ private:
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget, AllowPrivateAccess = "true"))
 	UProgressBar* AbsorbBar;
 
-	UPROPERTY()
-	UDamageHandler* TargetDamageHandler = nullptr;
-
 	UFUNCTION()
-	void UpdateHealth(AActor* Actor, const float PreviousHealth, const float NewHealth);
+	void UpdateHealth(UDamageHandler* Handler);
 	UFUNCTION()
-	void UpdateAbsorb(AActor* Actor, const float PreviousHealth, const float NewHealth);
+	void UpdateAbsorb(UDamageHandler* Handler);
 	UFUNCTION()
-	void UpdateLifeStatus(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void UpdateLifeStatus(UDamageHandler* Handler);
 
 #pragma endregion
 #pragma region Buffs

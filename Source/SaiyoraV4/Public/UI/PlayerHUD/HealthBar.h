@@ -47,9 +47,9 @@ private:
 	ASaiyoraPlayerCharacter* OwningPlayerChar = nullptr;
 
 	UFUNCTION()
-	void UpdateHealth(AActor* Actor = nullptr, const float PreviousHealth = 0.0f, const float NewHealth = 0.0f);
+	void UpdateHealth(UDamageHandler* Handler);
 	UFUNCTION()
-	void UpdateLifeStatus(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void UpdateLifeStatus(UDamageHandler* Handler);
 
 	bool bShowingExtraInfo = false;
 	UFUNCTION()

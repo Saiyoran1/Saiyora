@@ -68,9 +68,9 @@ private:
 	UFUNCTION()
 	void OnAbilityRemoved(UCombatAbility* RemovedAbility);
 	UFUNCTION()
-	void OnChargesChanged(UCombatAbility* Ability, const int32 PreviousCharges, const int32 NewCharges);
+	void OnChargesChanged(UCombatAbility* Ability);
 	UFUNCTION()
-	void OnCastableChanged(UCombatAbility* Ability, const bool bCastable, const TArray<ECastFailReason>& FailReasons);
+	void OnCastableChanged(UCombatAbility* Ability);
 	UFUNCTION()
 	void OnMappingChanged(const ESaiyoraPlane Plane, const int32 Index, TSubclassOf<UCombatAbility> NewAbilityClass);
 

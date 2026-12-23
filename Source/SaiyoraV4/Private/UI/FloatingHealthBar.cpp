@@ -32,16 +32,16 @@ void UFloatingHealthBar::Init(AActor* TargetActor)
 		return;
 	}
 	
-	TargetDamageHandler = ISaiyoraCombatInterface::Execute_GetDamageHandler(TargetActor);
+	UDamageHandler* TargetDamageHandler = ISaiyoraCombatInterface::Execute_GetDamageHandler(TargetActor);
 	if (IsValid(TargetDamageHandler))
 	{
 		TargetDamageHandler->OnMaxHealthChanged.AddDynamic(this, &UFloatingHealthBar::UpdateHealth);
 		TargetDamageHandler->OnHealthChanged.AddDynamic(this, &UFloatingHealthBar::UpdateHealth);
-		UpdateHealth(nullptr, 0.0f, 0.0f);
 		TargetDamageHandler->OnAbsorbChanged.AddDynamic(this, &UFloatingHealthBar::UpdateAbsorb);
-		UpdateAbsorb(nullptr, 0.0f, 0.0f);
 		TargetDamageHandler->OnLifeStatusChanged.AddDynamic(this, &UFloatingHealthBar::UpdateLifeStatus);
-		UpdateLifeStatus(nullptr, ELifeStatus::Invalid, TargetDamageHandler->GetLifeStatus());
+		UpdateHealth(TargetDamageHandler);
+		UpdateAbsorb(TargetDamageHandler);
+		UpdateLifeStatus(TargetDamageHandler);
 	}
 	else if (IsValid(HealthOverlay))
 	{
@@ -73,9 +73,9 @@ void UFloatingHealthBar::Init(AActor* TargetActor)
 
 #pragma region Health
 
-void UFloatingHealthBar::UpdateHealth(AActor* Actor, const float PreviousHealth, const float NewHealth)
+void UFloatingHealthBar::UpdateHealth(UDamageHandler* Handler)
 {
-	const float NewPercent = TargetDamageHandler->GetMaxHealth() <= 0.0f ? 0.0f : FMath::Clamp(TargetDamageHandler->GetCurrentHealth() / TargetDamageHandler->GetMaxHealth(), 0.0f, 1.0f);
+	const float NewPercent = Handler->GetMaxHealth() <= 0.0f ? 0.0f : FMath::Clamp(Handler->GetCurrentHealth() / Handler->GetMaxHealth(), 0.0f, 1.0f);
 	if (IsValid(HealthBar))
 	{
 		HealthBar->SetPercent(NewPercent);
@@ -88,18 +88,18 @@ void UFloatingHealthBar::UpdateHealth(AActor* Actor, const float PreviousHealth,
 	}
 }
 
-void UFloatingHealthBar::UpdateAbsorb(AActor* Actor, const float PreviousHealth, const float NewHealth)
+void UFloatingHealthBar::UpdateAbsorb(UDamageHandler* Handler)
 {
-	const float NewPercent = TargetDamageHandler->GetMaxHealth() <= 0.0f ? 0.0f : FMath::Clamp(TargetDamageHandler->GetCurrentAbsorb() / TargetDamageHandler->GetMaxHealth(), 0.0f, 1.0f);
+	const float NewPercent = Handler->GetMaxHealth() <= 0.0f ? 0.0f : FMath::Clamp(Handler->GetCurrentAbsorb() / Handler->GetMaxHealth(), 0.0f, 1.0f);
 	if (IsValid(AbsorbBar))
 	{
 		AbsorbBar->SetPercent(NewPercent);
 	}
 }
 
-void UFloatingHealthBar::UpdateLifeStatus(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UFloatingHealthBar::UpdateLifeStatus(UDamageHandler* Handler)
 {
-	if (NewStatus != ELifeStatus::Alive)
+	if (Handler->GetLifeStatus() != ELifeStatus::Alive)
 	{
 		RemoveFromParent();
 	}

@@ -52,7 +52,7 @@ void UCastBar::InitCastBar(AActor* OwnerActor)
 	}
 	if (AbilityComponentRef->IsCasting())
 	{
-		OnCastStateChanged(FCastingState(), AbilityComponentRef->GetCurrentCastingState());
+		OnCastStateChanged(AbilityComponentRef);
 	}
 	else
 	{
@@ -68,10 +68,11 @@ void UCastBar::InitCastBar(AActor* OwnerActor)
 	AbilityComponentRef->OnAbilityTick.AddDynamic(this, &UCastBar::OnCastTick);
 }
 
-void UCastBar::OnCastStateChanged(const FCastingState& PreviousState, const FCastingState& NewState)
+void UCastBar::OnCastStateChanged(UAbilityComponent* Handler)
 {
+	const FCastingState State = Handler->GetCurrentCastingState();
 	//This only handles showing the cast bar when a new cast starts. Hiding the cast bar is handled by Cancel/Interrupt/Tick callbacks to make sure we show those things.
-	if (NewState.bIsCasting && IsValid(NewState.CurrentCast))
+	if (State.bIsCasting && IsValid(State.CurrentCast))
 	{
 		SetVisibility(ESlateVisibility::HitTestInvisible);
 		SetRenderOpacity(1.0f);
@@ -81,20 +82,20 @@ void UCastBar::OnCastStateChanged(const FCastingState& PreviousState, const FCas
 		}
 		if (IsValid(CastText))
 		{
-			CastText->SetText(FText::FromString(NewState.CurrentCast->GetAbilityName().ToString()));
+			CastText->SetText(FText::FromString(State.CurrentCast->GetAbilityName().ToString()));
 		}
 		if (IsValid(CastIcon))
 		{
-			CastIcon->SetBrushFromTexture(NewState.CurrentCast->GetAbilityIcon());
+			CastIcon->SetBrushFromTexture(State.CurrentCast->GetAbilityIcon());
 		}
 		if (IsValid(CastProgress))
 		{
-			const FLinearColor ProgressColor = NewState.bInterruptible ? UI_DA->GetSchoolColor(NewState.CurrentCast->GetAbilitySchool()) : UI_DA->UninterruptibleCastColor;
+			const FLinearColor ProgressColor = State.bInterruptible ? UI_DA->GetSchoolColor(State.CurrentCast->GetAbilitySchool()) : UI_DA->UninterruptibleCastColor;
 			CastProgress->SetFillColorAndOpacity(ProgressColor);
 		}
 		if (IsValid(UninterruptibleIcon))
 		{
-			if (NewState.bInterruptible)
+			if (State.bInterruptible)
 			{
 				UninterruptibleIcon->SetVisibility(ESlateVisibility::Hidden);
 			}

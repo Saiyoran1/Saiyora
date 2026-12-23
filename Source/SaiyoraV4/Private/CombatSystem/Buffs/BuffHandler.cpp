@@ -287,9 +287,9 @@ void UBuffHandler::PostRemoveCleanup(UBuff* Buff)
 	RecentlyRemoved.Remove(Buff);	
 }
 
-void UBuffHandler::RemoveBuffsOnOwnerDeath(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UBuffHandler::RemoveBuffsOnOwnerDeath(UDamageHandler* Handler)
 {
-	if (NewStatus != ELifeStatus::Alive)
+	if (Handler->GetLifeStatus() != ELifeStatus::Alive)
 	{
 		TArray<UBuff*> BuffsToRemove;
 		for (UBuff* Buff : ActiveBuffs)

@@ -77,7 +77,7 @@ private:
 	UFUNCTION()
 	void OnPendingResChanged(const TArray<FPendingResurrection>& NewResList) { UpdatePendingResVisibility(); }
 	UFUNCTION()
-	void OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus) { UpdatePendingResVisibility(); }
+	void OnLifeStatusChanged(UDamageHandler* Handler) { UpdatePendingResVisibility(); }
 	void UpdatePendingResVisibility();
 	UPROPERTY()
 	UDamageHandler* DamageHandlerRef;

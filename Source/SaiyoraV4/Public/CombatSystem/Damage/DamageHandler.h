@@ -59,9 +59,9 @@ public:
 	bool IsDead() const { return bHasHealth && LifeStatus != ELifeStatus::Alive; }
 
 	UPROPERTY(BlueprintAssignable)
-	FHealthChangeNotification OnHealthChanged;
+	FDamageHandlerNotification OnHealthChanged;
 	UPROPERTY(BlueprintAssignable)
-	FHealthChangeNotification OnMaxHealthChanged;
+	FDamageHandlerNotification OnMaxHealthChanged;
 
 private:
 
@@ -75,11 +75,11 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth)
 	float CurrentHealth = 0.0f;
 	UFUNCTION()
-	void OnRep_CurrentHealth(const float PreviousValue);
+	void OnRep_CurrentHealth() { OnHealthChanged.Broadcast(this); }
 	UPROPERTY(ReplicatedUsing = OnRep_MaxHealth)
 	float MaxHealth = 1.0f;
 	UFUNCTION()
-	void OnRep_MaxHealth(const float PreviousValue);
+	void OnRep_MaxHealth() { OnMaxHealthChanged.Broadcast(this); }
 	
 	void UpdateMaxHealth(const float NewMaxHealth);
 	FStatCallback MaxHealthStatCallback;
@@ -94,7 +94,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	ELifeStatus GetLifeStatus() const { return LifeStatus; }
 	UPROPERTY(BlueprintAssignable)
-	FLifeStatusNotification OnLifeStatusChanged;
+	FDamageHandlerNotification OnLifeStatusChanged;
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Health")
 	void KillActor(AActor* Attacker, UObject* Source, const bool bIgnoreDeathRestrictions);
@@ -130,7 +130,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_LifeStatus)
 	ELifeStatus LifeStatus = ELifeStatus::Invalid;
 	UFUNCTION()
-	void OnRep_LifeStatus(const ELifeStatus PreviousValue) { OnLifeStatusChanged.Broadcast(GetOwner(), PreviousValue, LifeStatus); }
+	void OnRep_LifeStatus() { OnLifeStatusChanged.Broadcast(this); }
 
 	FVector RespawnLocation;
 	
@@ -207,8 +207,6 @@ public:
 	FHealthEventNotification OnIncomingHealthEvent;
 	UPROPERTY(BlueprintAssignable)
 	FHealthEventNotification OnOutgoingHealthEvent;
-	UPROPERTY(BlueprintAssignable)
-	FHealthEventNotification OnKillingBlow;
 	
 	bool AddHealthEventRestriction(const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction);
 	void RemoveHealthEventRestriction(const ECombatEventDirection Direction, const FHealthEventRestriction& Restriction);
@@ -261,7 +259,7 @@ public:
 	void RemoveAbsorb(const UBuff* Source);
 
 	UPROPERTY(BlueprintAssignable)
-	FHealthChangeNotification OnAbsorbChanged;
+	FDamageHandlerNotification OnAbsorbChanged;
 
 private:
 
@@ -270,7 +268,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentAbsorb)
 	float CurrentAbsorb = 0.0f;
 	UFUNCTION()
-	void OnRep_CurrentAbsorb(const float PreviousValue) { OnAbsorbChanged.Broadcast(GetOwner(), PreviousValue, CurrentAbsorb); }
+	void OnRep_CurrentAbsorb() { OnAbsorbChanged.Broadcast(this); }
 	
 	//Recalculates CurrentAbsorb after changes to the Absorbs list.
 	void RecalculateAbsorbValue();

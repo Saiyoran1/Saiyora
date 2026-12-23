@@ -6,6 +6,7 @@
 #include "Net/Serialization/FastArraySerializer.h"
 #include "AbilityStructs.generated.h"
 
+class UAbilityComponent;
 class UCombatAbility;
 
 //Used for server ability usage confirmation RPCs and for quick Blueprint display of ability costs.
@@ -323,12 +324,9 @@ struct FResourceCostModMap
 DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(FCombatModifier, FAbilityModCondition, UCombatAbility*, Ability);
 DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(bool, FInterruptRestriction, const FInterruptEvent&, InterruptEvent);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityInstanceNotification, UCombatAbility*, NewAbility);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityNotification, const FAbilityEvent&, Event);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityComponentNotification, UAbilityComponent*, Handler);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityInstanceNotification, UCombatAbility*, Ability);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityEventNotification, const FAbilityEvent&, Event);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityCancelNotification, const FCancelEvent&, Event);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInterruptNotification, const FInterruptEvent&, InterruptEvent);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityMispredictionNotification, const int32, PredictionID);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGlobalCooldownNotification, const FGlobalCooldown&, OldGlobalCooldown, const FGlobalCooldown&, NewGlobalCooldown);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FCastingStateNotification, const FCastingState&, OldState, const FCastingState&, NewState);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAbilityChargeNotification, UCombatAbility*, Ability, const int32, OldCharges, const int32, NewCharges);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAbilityCastableNotification, UCombatAbility*, Ability, const bool, bCastable, const TArray<ECastFailReason>&, CastFailReasons);

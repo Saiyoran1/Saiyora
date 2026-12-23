@@ -254,13 +254,13 @@ void ASaiyoraPlayerCharacter::InputReload()
 	AbilityComponent->UseAbility(ReloadAbility->GetClass());
 }
 
-void ASaiyoraPlayerCharacter::UpdateControlsOnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void ASaiyoraPlayerCharacter::UpdateControlsOnLifeStatusChanged(UDamageHandler* Handler)
 {
 	if (!IsValid(GetSaiyoraPlayerController()))
 	{
 		return;
 	}
-	if (NewStatus == ELifeStatus::Alive)
+	if (Handler->GetLifeStatus() == ELifeStatus::Alive)
 	{
 		//Make the player character rotate with the camera once again.
 		bUseControllerRotationYaw = true;
@@ -510,9 +510,9 @@ bool ASaiyoraPlayerCharacter::TryQueueAbility(const TSubclassOf<UCombatAbility> 
 	return true;
 }
 
-void ASaiyoraPlayerCharacter::UpdateQueueOnGlobalEnd(const FGlobalCooldown& OldGlobalCooldown, const FGlobalCooldown& NewGlobalCooldown)
+void ASaiyoraPlayerCharacter::UpdateQueueOnGlobalEnd(UAbilityComponent* Handler)
 {
-	if (NewGlobalCooldown.bActive)
+	if (Handler->IsGlobalCooldownActive())
 	{
 		return;
 	}
@@ -530,9 +530,9 @@ void ASaiyoraPlayerCharacter::UpdateQueueOnGlobalEnd(const FGlobalCooldown& OldG
 	}
 }
 
-void ASaiyoraPlayerCharacter::UpdateQueueOnCastEnd(const FCastingState& OldState, const FCastingState& NewState)
+void ASaiyoraPlayerCharacter::UpdateQueueOnCastEnd(UAbilityComponent* Handler)
 {
-	if (NewState.bIsCasting)
+	if (Handler->IsCasting())
 	{
 		return;
 	}

@@ -7,7 +7,6 @@ struct FAbilityEvent;
 struct FCancelEvent;
 struct FInterruptEvent;
 class UBorder;
-struct FCastingState;
 class UAbilityComponent;
 class UImage;
 class UTextBlock;
@@ -40,7 +39,7 @@ private:
 	UAbilityComponent* AbilityComponentRef = nullptr;
 
 	UFUNCTION()
-	void OnCastStateChanged(const FCastingState& PreviousState, const FCastingState& NewState);
+	void OnCastStateChanged(UAbilityComponent* Handler);
 	UFUNCTION()
 	void OnCastInterrupted(const FInterruptEvent& Event);
 	UFUNCTION()

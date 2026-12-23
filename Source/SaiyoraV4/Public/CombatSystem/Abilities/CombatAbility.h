@@ -115,7 +115,7 @@ public:
     bool IsCastableWhileMoving() const { return bCastableWhileMoving; }
 
     UPROPERTY(BlueprintAssignable)
-    FAbilityCastableNotification OnCastableChanged;
+    FAbilityInstanceNotification OnCastableChanged;
     
     void AddRestrictedTag(const FGameplayTag RestrictedTag);
     void RemoveRestrictedTag(const FGameplayTag RestrictedTag);
@@ -151,13 +151,13 @@ private:
     void OnRep_TagsRestricted() { UpdateCastable(); }
 
     UFUNCTION()
-    void OnLifeStatusChanged(AActor* Actor, const ELifeStatus Previous, const ELifeStatus New) { UpdateCastable(); }
+    void OnLifeStatusChanged(UDamageHandler* Handler) { UpdateCastable(); }
     UFUNCTION()
     void OnMovementChanged(AActor* Actor, const bool bNewMovement) { UpdateCastable(); }
     UFUNCTION()
-    void OnGlobalCooldownChanged(const FGlobalCooldown& Previous, const FGlobalCooldown& New) { UpdateCastable(); }
+    void OnGlobalCooldownChanged(UAbilityComponent* Handler) { UpdateCastable(); }
     UFUNCTION()
-    void OnCastStateChanged(const FCastingState& Previous, const FCastingState& New) { UpdateCastable(); }
+    void OnCastStateChanged(UAbilityComponent* Handler) { UpdateCastable(); }
     UFUNCTION()
     void OnCrowdControlChanged(const FCrowdControlStatus& NewStatus) { UpdateCastable(); }
 
@@ -296,7 +296,7 @@ public:
     UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Abilities")
     void ModifyCurrentCharges(const int32 Charges, const EChargeModificationType Modification = EChargeModificationType::Additive);
     UPROPERTY(BlueprintAssignable)
-    FAbilityChargeNotification OnChargesChanged;
+    FAbilityInstanceNotification OnChargesChanged;
     
     void CommitCharges(const int32 PredictionID = 0);
 

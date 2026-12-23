@@ -622,9 +622,9 @@ void UNPCAbilityComponent::TryUseQueuedAbility(AActor* Actor, const bool bNewMov
 	}
 }
 
-void UNPCAbilityComponent::EndChoiceOnCastStateChanged(const FCastingState& Previous, const FCastingState& New)
+void UNPCAbilityComponent::EndChoiceOnCastStateChanged(UAbilityComponent* Handler)
 {
-	if (!New.bIsCasting)
+	if (!Handler->IsCasting())
 	{
 		OnCastStateChanged.RemoveDynamic(this, &UNPCAbilityComponent::EndChoiceOnCastStateChanged);
 		GetWorld()->GetTimerManager().SetTimer(ChoiceRetryHandle, this, &UNPCAbilityComponent::TrySelectNewChoice, ChoiceRetryDelay);

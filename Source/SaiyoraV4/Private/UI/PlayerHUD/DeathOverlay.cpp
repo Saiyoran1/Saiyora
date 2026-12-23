@@ -36,7 +36,7 @@ void UDeathOverlay::Init(ASaiyoraPlayerCharacter* OwningChar)
 	}
 	
 	UpdatePendingResurrection();
-	OnLifeStatusChanged(OwningChar, ELifeStatus::Invalid, OwnerDamageHandler->GetLifeStatus());
+	OnLifeStatusChanged(OwnerDamageHandler);
 	
 	AddToViewport();
 }
@@ -51,9 +51,9 @@ void UDeathOverlay::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 }
 
-void UDeathOverlay::OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus)
+void UDeathOverlay::OnLifeStatusChanged(UDamageHandler* Handler)
 {
-	const bool bShouldDisplay = NewStatus == ELifeStatus::Dead;
+	const bool bShouldDisplay = Handler->GetLifeStatus() == ELifeStatus::Dead;
 	const bool bIsDisplayed = GetVisibility() != ESlateVisibility::Collapsed;
 	if (bShouldDisplay != bIsDisplayed)
 	{
@@ -66,7 +66,7 @@ void UDeathOverlay::OnLifeStatusChanged(AActor* Actor, const ELifeStatus Previou
 	}
 	//When entering dead state, clear the flag from any previously accepted resurrection.
 	//Immediately update the resurrection window.
-	if (PreviousStatus != ELifeStatus::Dead && NewStatus == ELifeStatus::Dead)
+	if (Handler->GetLifeStatus() == ELifeStatus::Dead)
 	{
 		SetWaitingForServer(false);
 		UpdatePendingResurrection();

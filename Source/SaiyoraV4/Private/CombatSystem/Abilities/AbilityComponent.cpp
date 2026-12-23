@@ -821,10 +821,9 @@ void UAbilityComponent::InterruptCastOnCrowdControl(const FCrowdControlStatus& N
 	}
 }
 
-void UAbilityComponent::InterruptCastOnDeath(AActor* Actor, const ELifeStatus PreviousStatus,
-	const ELifeStatus NewStatus)
+void UAbilityComponent::InterruptCastOnDeath(UDamageHandler* Handler)
 {
-	if (CastingState.bIsCasting && IsValid(CastingState.CurrentCast) && NewStatus != ELifeStatus::Alive)
+	if (CastingState.bIsCasting && IsValid(CastingState.CurrentCast) && Handler->GetLifeStatus() != ELifeStatus::Alive)
 	{
 		if (!CastingState.CurrentCast->IsCastableWhileDead())
 		{
@@ -858,7 +857,6 @@ void UAbilityComponent::InterruptCastOnPlaneSwap(UCombatStatusComponent* Handler
 
 float UAbilityComponent::StartCast(UCombatAbility* Ability, const int32 PredictionID)
 {
-	const FCastingState PreviousState = CastingState;
 	CastingState.bIsCasting = true;
 	CastingState.CurrentCast = Ability;
 	if (PredictionID != 0)
@@ -880,13 +878,12 @@ float UAbilityComponent::StartCast(UCombatAbility* Ability, const int32 Predicti
 	}
 	GetWorld()->GetTimerManager().SetTimer(TickHandle, this, &UAbilityComponent::TickCurrentCast,
 	(CastingState.CastLength / Ability->GetNonInitialTicks()), true);
-    OnCastStateChanged.Broadcast(PreviousState, CastingState);
+    OnCastStateChanged.Broadcast(this);
 	return CastLength;
 }
 
 void UAbilityComponent::EndCast()
 {
-	const FCastingState PreviousState = CastingState;
     CastingState.bIsCasting = false;
     CastingState.CurrentCast = nullptr;
    	CastingState.bInterruptible = false;
@@ -894,7 +891,7 @@ void UAbilityComponent::EndCast()
     CastingState.CastStartTime = 0.0f;
     CastingState.CastLength = 0.0f;
     GetWorld()->GetTimerManager().ClearTimer(TickHandle);
-    OnCastStateChanged.Broadcast(PreviousState, CastingState);
+    OnCastStateChanged.Broadcast(this);
 }
 
 void UAbilityComponent::UpdateCastFromServerResult(const float PredictionTime, const FServerAbilityResult& Result)
@@ -945,7 +942,7 @@ void UAbilityComponent::UpdateCastFromServerResult(const float PredictionTime, c
 			}
 			GetWorld()->GetTimerManager().SetTimer(TickHandle, this, &UAbilityComponent::TickCurrentCast, TickInterval, true,
 				(CastingState.CastStartTime + (TickInterval * (CastingState.ElapsedTicks + 1))) - GameStateRef->GetServerWorldTimeSeconds());
-			OnCastStateChanged.Broadcast(PreviousState, CastingState);
+			OnCastStateChanged.Broadcast(this);
 		}
 		else if (CastingState.bIsCasting)
 		{
@@ -965,7 +962,6 @@ void UAbilityComponent::UpdateCastFromServerResult(const float PredictionTime, c
 
 float UAbilityComponent::StartGlobalCooldown(UCombatAbility* Ability, const int32 PredictionID)
 {
-	const FGlobalCooldown PreviousState = GlobalCooldownState;
 	GlobalCooldownState.bActive = true;
 	if (PredictionID != 0)
 	{
@@ -984,7 +980,7 @@ float UAbilityComponent::StartGlobalCooldown(UCombatAbility* Ability, const int3
 		GlobalCooldownState.Length = GlobalCooldownLength;
 	}
 	GetWorld()->GetTimerManager().SetTimer(GlobalCooldownHandle, this, &UAbilityComponent::EndGlobalCooldown, GlobalCooldownState.Length, false);
-	OnGlobalCooldownChanged.Broadcast(PreviousState, GlobalCooldownState);
+	OnGlobalCooldownChanged.Broadcast(this);
 	return GlobalCooldownLength;
 }
 
@@ -992,12 +988,11 @@ void UAbilityComponent::EndGlobalCooldown()
 {
 	if (GlobalCooldownState.bActive)
 	{
-		const FGlobalCooldown PreviousGlobal;
 		GlobalCooldownState.bActive = false;
 		GlobalCooldownState.StartTime = 0.0f;
 		GlobalCooldownState.Length = 0.0f;
 		GetWorld()->GetTimerManager().ClearTimer(GlobalCooldownHandle);
-		OnGlobalCooldownChanged.Broadcast(PreviousGlobal, GlobalCooldownState);
+		OnGlobalCooldownChanged.Broadcast(this);
 	}
 }
 
@@ -1042,7 +1037,7 @@ void UAbilityComponent::UpdateGlobalCooldownFromServerResult(const float Predict
 
 	if (GlobalCooldownState != PreviousGlobal)
 	{
-		OnGlobalCooldownChanged.Broadcast(PreviousGlobal, GlobalCooldownState);
+		OnGlobalCooldownChanged.Broadcast(this);
 	}
 }
 

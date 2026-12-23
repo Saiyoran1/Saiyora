@@ -8,6 +8,7 @@
 
 class UAbsorbFunction;
 class UPendingResurrectionFunction;
+class UDamageHandler;
 
 USTRUCT(BlueprintType)
 struct FHealthEventSnapshot
@@ -167,7 +168,6 @@ DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(FCombatModifier, FHealthEventModConditi
 DECLARE_DYNAMIC_DELEGATE_RetVal_OneParam(bool, FDeathRestriction, const FHealthEvent&, HealthEvent);
 DECLARE_DYNAMIC_DELEGATE_OneParam(FHealthEventCallback, const FHealthEvent&, HealthEvent);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHealthEventNotification, const FHealthEvent&, HealthEvent);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FHealthChangeNotification, AActor*, Actor, const float, PreviousHealth, const float, NewHealth);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLifeStatusNotification, AActor*, Actor, const ELifeStatus, PreviousStatus, const ELifeStatus, NewStatus);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDamageHandlerNotification, UDamageHandler*, Handler);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPendingResNotification, const TArray<FPendingResurrection>&, NewResurrections);
 DECLARE_DYNAMIC_DELEGATE_TwoParams(FResurrectionCallback, const bool, bAccepted, const FVector&, ResLocation);

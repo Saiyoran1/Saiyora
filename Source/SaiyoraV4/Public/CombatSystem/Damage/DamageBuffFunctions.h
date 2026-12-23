@@ -168,7 +168,7 @@ private:
 	UPROPERTY()
 	UDamageHandler* TargetHandler = nullptr;
 	UFUNCTION()
-	void OnLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void OnLifeStatusChanged(UDamageHandler* Handler);
 };
 
 UCLASS()

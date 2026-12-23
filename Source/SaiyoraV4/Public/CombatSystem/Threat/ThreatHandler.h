@@ -66,9 +66,9 @@ public:
 	void GetActorsTargetingThis(TArray<AActor*>& OutActors) const { OutActors = TargetedBy; }
 
 	UPROPERTY(BlueprintAssignable)
-	FTargetNotification OnTargetChanged;
+	FThreatHandlerNotification OnTargetChanged;
 	UPROPERTY(BlueprintAssignable)
-	FCombatStatusNotification OnCombatChanged;
+	FThreatHandlerNotification OnCombatChanged;
 	
 	bool AddIncomingThreatRestriction(const FThreatRestriction& Restriction);
 	void RemoveIncomingThreatRestriction(const FThreatRestriction& Restriction) { IncomingThreatRestrictions.Remove(Restriction); }
@@ -115,7 +115,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentTarget)
 	AActor* CurrentTarget = nullptr;
 	UFUNCTION()
-	void OnRep_CurrentTarget(AActor* PreviousTarget);
+	void OnRep_CurrentTarget() { OnTargetChanged.Broadcast(this); }
 	void UpdateTarget();
 	UFUNCTION()
 	void OnOwnerDamageTaken(const FHealthEvent& DamageEvent);

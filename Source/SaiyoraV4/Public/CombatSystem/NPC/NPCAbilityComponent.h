@@ -58,9 +58,9 @@ private:
 	UFUNCTION()
 	void OnDungeonPhaseChanged(const EDungeonPhase PreviousPhase, const EDungeonPhase NewPhase) { UpdateCombatBehavior(); }
 	UFUNCTION()
-	void OnLifeStatusChanged(AActor* Target, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus) { UpdateCombatBehavior(); }
+	void OnLifeStatusChanged(UDamageHandler* Handler) { UpdateCombatBehavior(); }
 	UFUNCTION()
-	void OnCombatChanged(UThreatHandler* Handler, const bool bInCombat) { UpdateCombatBehavior(); }
+	void OnCombatChanged(UThreatHandler* Handler) { UpdateCombatBehavior(); }
 
 
 #pragma region Movement
@@ -167,7 +167,7 @@ private:
 	UFUNCTION()
 	void TrySelectNewChoice();
 	UFUNCTION()
-	void EndChoiceOnCastStateChanged(const FCastingState& Previous, const FCastingState& New);
+	void EndChoiceOnCastStateChanged(UAbilityComponent* Handler);
 	
 	bool bInitializedChoices = false;
 	FTimerHandle ChoiceRetryHandle;

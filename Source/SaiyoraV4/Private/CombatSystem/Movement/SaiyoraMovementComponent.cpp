@@ -819,10 +819,9 @@ void USaiyoraMovementComponent::OnRep_ExternalMovementRestricted()
 	}
 }
 
-void USaiyoraMovementComponent::StopMotionOnOwnerDeath(AActor* Target, const ELifeStatus Previous,
-	const ELifeStatus New)
+void USaiyoraMovementComponent::StopMotionOnOwnerDeath(UDamageHandler* Handler)
 {
-	if (Target == GetOwner() && New != ELifeStatus::Alive)
+	if (Handler->GetLifeStatus() != ELifeStatus::Alive)
 	{
 		for (USaiyoraRootMotionTask* ActiveRMTask : ActiveRootMotionTasks)
 		{

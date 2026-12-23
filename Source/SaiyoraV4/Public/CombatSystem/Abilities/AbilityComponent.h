@@ -164,7 +164,7 @@ public:
 	FAbilityEvent UseAbility(const TSubclassOf<UCombatAbility> AbilityClass);
 	bool UseAbilityFromPredictedMovement(const FAbilityRequest& Request);
 	UPROPERTY(BlueprintAssignable)
-	FAbilityNotification OnAbilityTick;
+	FAbilityEventNotification OnAbilityTick;
 	UPROPERTY(BlueprintAssignable)
 	FAbilityMispredictionNotification OnAbilityMispredicted;
 	
@@ -239,7 +239,7 @@ private:
 	UFUNCTION()
 	void InterruptCastOnCrowdControl(const FCrowdControlStatus& NewStatus);
 	UFUNCTION()
-	void InterruptCastOnDeath(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void InterruptCastOnDeath(UDamageHandler* Handler);
 	UFUNCTION()
 	void InterruptCastOnMovement(AActor* Actor, const bool bNewMovement);
 	UFUNCTION()
@@ -263,7 +263,7 @@ public:
     float GetCastTimeRemaining() const { return CastingState.bIsCasting ? FMath::Max(0.0f, CastingState.CastStartTime + CastingState.CastLength - GameStateRef->GetServerWorldTimeSeconds()) : -1.0f; }
 	FCastingState GetCurrentCastingState() const { return CastingState; }
 	UPROPERTY(BlueprintAssignable)
-	FCastingStateNotification OnCastStateChanged;
+	FAbilityComponentNotification OnCastStateChanged;
 
 	UFUNCTION(BlueprintCallable, Category = "Abilities")
 	void AddCastLengthModifier(const FAbilityModCondition& Modifier) { CastLengthMods.Add(Modifier); }
@@ -277,7 +277,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_CastingState)
 	FCastingState CastingState;
 	UFUNCTION()
-	void OnRep_CastingState(const FCastingState& Previous) { OnCastStateChanged.Broadcast(Previous, CastingState); }
+	void OnRep_CastingState() { OnCastStateChanged.Broadcast(this); }
 
 	float StartCast(UCombatAbility* Ability, const int32 PredictionID = 0);
 	void EndCast();
@@ -296,7 +296,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Abilities")
 	float GetGlobalCooldownTimeRemaining() const { return GlobalCooldownState.bActive ? FMath::Max(0.0f, (GlobalCooldownState.StartTime + GlobalCooldownState.Length) - GameStateRef->GetServerWorldTimeSeconds()) : -1.0f; }
 	UPROPERTY(BlueprintAssignable)
-	FGlobalCooldownNotification OnGlobalCooldownChanged;
+	FAbilityComponentNotification OnGlobalCooldownChanged;
 
 	UFUNCTION(BlueprintCallable, Category = "Abilities")
 	void AddGlobalCooldownModifier(const FAbilityModCondition& Modifier) { GlobalCooldownMods.Add(Modifier); }

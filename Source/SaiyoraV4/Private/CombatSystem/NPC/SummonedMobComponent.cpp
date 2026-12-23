@@ -58,10 +58,9 @@ void USummonedMobComponent::Despawn()
 	}
 }
 
-void USummonedMobComponent::OnSpawnerLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus,
-	const ELifeStatus NewStatus)
+void USummonedMobComponent::OnSpawnerLifeStatusChanged(UDamageHandler* Handler)
 {
-	if (NewStatus == ELifeStatus::Dead)
+	if (Handler->GetLifeStatus() == ELifeStatus::Dead)
 	{
 		Despawn();
 	}

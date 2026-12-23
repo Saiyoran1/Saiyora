@@ -37,5 +37,5 @@ private:
 	UFUNCTION()
 	void OnCombatantOutgoingHealthEvent(const FHealthEvent& Event);
 	UFUNCTION()
-	void OnCombatantLifeStatusChanged(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void OnCombatantLifeStatusChanged(UDamageHandler* Handler);
 };

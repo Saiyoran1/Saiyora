@@ -95,7 +95,7 @@ private:
 	//Callback from DamageHandler's OnLifeStatusChanged
 	//When the owning actor's life status changes from Alive, we want to remove all buffs that don't persist through death.
 	UFUNCTION()
-	void RemoveBuffsOnOwnerDeath(AActor* Actor, const ELifeStatus PreviousStatus, const ELifeStatus NewStatus);
+	void RemoveBuffsOnOwnerDeath(UDamageHandler* Handler);
 	//Callback from NPCAbilityComponent's OnCombatBehaviorChanged
 	//If our owner is an NPC and leaves combat, we remove all buffs that don't persist outside of combat.
 	UFUNCTION()

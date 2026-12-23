@@ -67,10 +67,10 @@ void ACombatLink::BeginPlay()
 	}
 }
 
-void ACombatLink::OnActorCombat(UThreatHandler* Handler, const bool bInCombat)
+void ACombatLink::OnActorCombat(UThreatHandler* Handler)
 {
-	ThreatHandlers.Add(Handler, bInCombat);
-	if (bInCombat)
+	ThreatHandlers.Add(Handler, Handler->IsInCombat());
+	if (Handler->IsInCombat())
 	{
 		if (bLinkPatrolPaths && CompletedPatrolSegment.Contains(Handler->GetOwner()))
 		{
